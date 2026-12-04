@@ -172,7 +172,7 @@ h1{margin:1px 0 0;font-size:clamp(1.25rem,2.6vw,1.7rem);font-weight:750;letter-s
 .sdacts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:640px){.kpis{grid-template-columns:1fr 1fr}.kv b{font-size:1.25rem}.sumform{grid-template-columns:1fr}}
 #rpPrint{display:none}
-#rpFullView{display:none}body.rpfull #rpFullView{display:block;background:#fff;padding:10px}body.rpfull>*:not(#rpFullView){display:none!important}
+#rpFullView{display:none}body.rpfull #rpFullView{display:block;background:#fff;padding:8px;overflow-x:hidden}body.rpfull>*:not(#rpFullView){display:none!important}
 .rpbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px 0 14px}
 @media print{body>*:not(#rpPrint):not(#rpFullView){display:none!important}#rpPrint{display:block!important}body{background:#fff}.rpbar{display:none!important}body.rpfull #rpFullView{padding:0}@page{size:A4;margin:12mm}}
 #rp{max-width:min(96vw,940px);width:96vw}
@@ -690,7 +690,8 @@ const REPORT_CSS=`.rp{font:12px/1.4 system-ui,-apple-system,"Segoe UI",sans-seri
 .rp .none{color:#555;font-style:italic;padding:4px 0}
 .rp .sig{display:grid;grid-template-columns:1fr 1fr;gap:16mm;margin-top:10mm;page-break-inside:avoid}
 .rp .sig .box{padding-top:22mm}.rp .sig .line{border-top:1px solid #000;margin-bottom:3px}.rp .sig .role{font-weight:700}.rp .sig small{display:block}
-.rp .foot{margin-top:9mm;font-size:9.5px;color:#555;border-top:1px solid #cfd8d3;padding-top:5px}`;
+.rp .foot{margin-top:9mm;font-size:9.5px;color:#555;border-top:1px solid #cfd8d3;padding-top:5px}
+@media screen and (max-width:560px){.rp{overflow-wrap:anywhere}.rp th,.rp td{padding:3px 4px}.rp th{font-size:7px;letter-spacing:0}.rp td.n,.rp th{white-space:nowrap;overflow-wrap:normal}.rp th:nth-child(n+3){padding-left:3px;padding-right:3px}.rp td.im{width:42px}.rp td.im img{width:36px;height:46px}.rp td.cd{font-size:9px}.rp .rk{grid-template-columns:repeat(2,1fr)}.rp h1{font-size:17px}.rp .rp-h{flex-wrap:wrap}.rp .rmeta{white-space:normal;text-align:left}}`;
 function reportOpts(){return {photos:$('oPhoto').checked,div:$('oDiv').checked,cmp:$('oCmp').checked,miss:$('oMiss').checked,pend:$('oPend').checked,ok:$('oOk').checked,
   aud:$('rpAud').value.trim(),res:$('rpRes').value.trim(),obs:$('rpObs').value.trim(),date:$('rpDate').value}}
 function fmtDate(iso){if(!iso)return '';const [y,m,d]=iso.split('-');return `${d}/${m}/${y}`}
