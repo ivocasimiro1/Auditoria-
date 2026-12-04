@@ -415,14 +415,15 @@ function card(p){
   const st=pstate(p);
   const c=el('article','card st-'+st);
   const ph=el('div','ph');
-  const url=photoUrl(p);
+  const emb=window.__IMG&&window.__IMG[p.key];
+  const url=emb||photoUrl(p);
   if(url){
     const img=new Image();img.loading='lazy';img.alt=p.name;img.referrerPolicy='no-referrer';img.src=url;
     const noph=(msg)=>{img.remove();const n=el('div','nophoto');n.append(msg);ph.append(n);ph.style.cursor='default';ph.onclick=null};
     img.onerror=()=>{noph('Foto indisponível');imgFail++;checkImgs()};
     img.onload=()=>{imgOk++;if(img.naturalWidth===262&&img.naturalHeight===262){p.photoIdx=0;noph('Sem fotografia')}};
     ph.append(img);
-    ph.onclick=()=>{$('lbI').src=url;$('lbT').textContent=p.name;$('lb').showModal()};
+    ph.onclick=()=>{const li=$('lbI');li.onerror=emb?()=>{li.onerror=null;li.src=emb}:null;li.src=(emb&&photoUrl(p))||url;$('lbT').textContent=p.name;$('lb').showModal()};
   }else{const n=el('div','nophoto');n.append('Sem fotografia');ph.append(n);ph.style.cursor='default'}
   const bd=el('span','badge',`Stock ${p.stock}`);ph.append(bd);
   if(st!=='pend'){ph.append(el('span','st',st==='ok'?'✓ CONFIRMADO':'⚠ DIVERGÊNCIA'))}
@@ -450,7 +451,7 @@ function vrow(v,p,done){
   sys.append(el('small',null,v.alt||v.ref));r.append(sys);
   const act=el('div','act');
   if(s==='pend'){
-    const inp=el('input','cnt');inp.type='number';inp.min='0';inp.inputMode='numeric';inp.placeholder='contar';inp.title='Se a contagem for diferente, escreve aqui e prime Enter';
+    const inp=el('input','cnt');inp.type='number';inp.min='0';inp.inputMode='numeric';inp.placeholder='nº';inp.title='Se a contagem for diferente, escreve aqui e prime Enter';
     const ok=el('button','ok','✓');ok.type='button';ok.title='Confirmar: contado = stock do sistema';
     ok.onclick=()=>{setConf(v,v.stock);done()};
     inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value!==''){setConf(v,Math.max(0,parseInt(inp.value,10)||0));done()}};
