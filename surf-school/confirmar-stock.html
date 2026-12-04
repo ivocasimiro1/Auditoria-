@@ -340,7 +340,11 @@ function refreshOpts(f){
 }
 
 // ---------- render ----------
-let lastResult=[];
+let lastResult=[],imgOk=0,imgFail=0;
+function checkImgs(){if(imgOk===0&&imgFail>=4&&!$('imgwarn')){const d=el('div');d.id='imgwarn';
+  d.style.cssText='background:#fff4de;border-bottom:1px solid #e8c77a;color:#6b4a0a;padding:10px 16px;font-size:.88rem;text-align:center;font-weight:600';
+  d.textContent='As fotografias não estão a carregar. Se abriste este ficheiro num pré-visualizador (anexo/e-mail), abre-o no Safari/Chrome ou pelo endereço publicado, com internet.';
+  document.querySelector('.fbar').before(d)}}
 function render(){
   query=fold($('q').value).split(/\s+/).filter(Boolean);
   const base=products.filter(passBase);
@@ -414,9 +418,9 @@ function card(p){
   const url=photoUrl(p);
   if(url){
     const img=new Image();img.loading='lazy';img.alt=p.name;img.referrerPolicy='no-referrer';img.src=url;
-    const noph=()=>{img.remove();p.photoIdx=0;const n=el('div','nophoto');n.append('Sem fotografia');ph.append(n);ph.style.cursor='default';ph.onclick=null};
-    img.onerror=noph;
-    img.onload=()=>{if(img.naturalWidth===262&&img.naturalHeight===262)noph()};
+    const noph=(msg)=>{img.remove();const n=el('div','nophoto');n.append(msg);ph.append(n);ph.style.cursor='default';ph.onclick=null};
+    img.onerror=()=>{noph('Foto indisponível');imgFail++;checkImgs()};
+    img.onload=()=>{imgOk++;if(img.naturalWidth===262&&img.naturalHeight===262){p.photoIdx=0;noph('Sem fotografia')}};
     ph.append(img);
     ph.onclick=()=>{$('lbI').src=url;$('lbT').textContent=p.name;$('lb').showModal()};
   }else{const n=el('div','nophoto');n.append('Sem fotografia');ph.append(n);ph.style.cursor='default'}
