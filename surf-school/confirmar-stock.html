@@ -180,6 +180,18 @@ h1{margin:1px 0 0;font-size:clamp(1.25rem,2.6vw,1.7rem);font-weight:750;letter-s
 .lstbar{margin-top:9px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#e9f3ff;border:1px solid #b4d0ee;color:#123a63;border-radius:10px;padding:7px 12px;font-size:.85rem;font-weight:600}
 .lstbar[hidden]{display:none}.lstbar button{border:0;background:none;color:#0b4fa1;font-weight:750;text-decoration:underline}
 #lstBtn.on{background:#123a63;color:#fff;border-color:#123a63}
+
+.ldrep{display:flex;gap:8px;align-items:center;font-size:.85rem;margin:2px 0 10px}
+.cdwrap{max-height:48vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.cdtab{width:100%;border-collapse:collapse;font-size:.82rem}
+.cdtab th{position:sticky;top:0;background:#eef2ef;text-align:left;padding:7px 8px;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:#4b605a}
+.cdtab td{padding:6px 8px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.cdtab td:nth-child(n+3):nth-child(-n+6){text-align:right}
+.cdtab td:first-child{font-family:ui-monospace,Menlo,monospace;word-break:break-all}
+.cdtab tr.s-eq td:last-child{color:var(--ok);font-weight:700}.cdtab tr.s-diff td:last-child,.cdtab tr.s-miss td:last-child{color:var(--err);font-weight:700}.cdtab tr.s-noq td:last-child{color:#6b7f79}
+#cd{max-width:min(96vw,980px);width:96vw}
+@media(max-width:640px){.cdtab th:nth-child(2),.cdtab td:nth-child(2),.cdtab th:nth-child(3),.cdtab td:nth-child(3){display:none}.cdtab{font-size:.78rem}.cdtab td,.cdtab th{padding:6px 5px}.cdtab td:first-child{font-size:.72rem}}
+.cdkpis{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.cdkpis span{background:#f0f3f1;border-radius:20px;padding:4px 11px;font-size:.8rem;font-weight:650}
 </style>
 </head>
 <body>
@@ -237,11 +249,18 @@ h1{margin:1px 0 0;font-size:clamp(1.25rem,2.6vw,1.7rem);font-weight:750;letter-s
 <table class="sumtab" id="sdTab"></table>
 <div class="sdacts"><button class="btn" id="sdPrint" type="button">Imprimir / PDF</button><button class="btn primary" id="sdExp" type="button">Exportar Excel</button><form method="dialog"><button class="btn">Fechar</button></form></div></div></dialog>
 <dialog id="ld"><h2 style="margin:0;padding:16px 20px 2px;font-size:1.15rem">Validar só uma lista de códigos</h2><div class="dlg-body">
-<p class="sub" style="color:#5b6f6b;margin:4px 0 10px">Cola os códigos (um por linha, ou separados por vírgula, ponto e vírgula ou tab). Aceita o <b>código do artigo</b> (todas as cores e tamanhos), a <b>referência</b> (um tamanho) e o <b>código alternativo</b>.</p>
+<p class="sub" style="color:#5b6f6b;margin:4px 0 10px">Cola os códigos (um por linha), opcionalmente com a quantidade a seguir (<code>AA0BO0153;2</code>, ou separado por tab/vírgula/espaço). Aceita o <b>código do artigo</b> (todas as cores e tamanhos), a <b>referência</b> (um tamanho) e o <b>código alternativo</b>.</p>
 <textarea id="ldTxt" rows="9" placeholder="AA0BO0153&#10;BS1SL0010&#10;122-ALH-LGPU-906&#10;AA0BO0324RDTC602" spellcheck="false" autocapitalize="off"></textarea>
 <div class="ldfile"><label class="btn">Ou carregar ficheiro (.txt .csv .xlsx)<input type="file" id="ldFile" accept=".txt,.csv,.xlsx,.xls" hidden></label><span id="ldInfo" class="sub" style="color:#5b6f6b"></span></div>
+<label class="ldrep"><input type="checkbox" id="ldRep"> Linhas repetidas contam 1 unidade (leitor de códigos)</label>
 <div id="ldRes"></div>
-<div class="sdacts"><button class="btn" id="ldClear" type="button">Remover lista</button><button class="btn primary" id="ldApply" type="button">Aplicar lista</button><form method="dialog"><button class="btn">Fechar</button></form></div></div></dialog>
+<div class="sdacts"><button class="btn" id="ldClear" type="button">Remover lista</button><button class="btn" id="ldCmp" type="button">Comparar com inventário</button><button class="btn primary" id="ldApply" type="button">Aplicar lista</button><form method="dialog"><button class="btn">Fechar</button></form></div></div></dialog>
+<dialog id="cd"><h2 style="margin:0;padding:16px 20px 2px;font-size:1.15rem">Comparação: lista vs inventário</h2><div class="dlg-body">
+<div id="cdSum"></div>
+<div class="tabs" id="cdTabs" style="margin:10px 0"></div>
+<div class="cdwrap"><table class="cdtab"><thead><tr><th>Código</th><th>Tipo</th><th>SKUs</th><th>Sistema</th><th>Lista</th><th>Dif.</th><th>Estado</th></tr></thead><tbody id="cdBody"></tbody></table></div>
+<p class="sub" id="cdMore" style="color:#5b6f6b"></p>
+<div class="sdacts"><button class="btn" id="cdApply" type="button">Usar quantidades como contagem</button><button class="btn primary" id="cdExp" type="button">Exportar comparação</button><form method="dialog"><button class="btn">Fechar</button></form></div></div></dialog>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" async></script>
 <script>
@@ -289,19 +308,31 @@ function buildIndex(){idxCode=new Map();idxRef=new Map();idxAlt=new Map();
   for(const v of variantsAll){add(idxCode,v.p.code,v);add(idxRef,v.ref,v);add(idxAlt,v.alt,v)}}
 function lookup(tok){const k=norm(tok);const r=new Map();
   for(const m of [idxCode,idxRef,idxAlt])for(const v of (m.get(k)||[]))r.set(v.id,v);return [...r.values()]}
-function parseList(text){
-  const seen=new Set(),toks=[];
-  for(const raw of String(text).split(/[\n\r\t;,]+/)){const t=raw.trim();if(!t)continue;const k=norm(t);if(seen.has(k))continue;seen.add(k);toks.push(t)}
-  const out=[];
-  for(const t of toks){let m=lookup(t);
-    if(!m.length&&/\s/.test(t)){const parts=t.split(/\s+/);let acc=new Map();for(const q of parts)for(const v of lookup(q))acc.set(v.id,v);m=[...acc.values()]}
-    out.push({raw:t,vars:m})}
+const isQty=x=>/^-?\d{1,6}([.,]0+)?$/.test(x);
+const toQty=x=>Math.round(parseFloat(String(x).replace(',','.')));
+function parseList(text,countRepeats){
+  const map=new Map();
+  const push=(raw,qty)=>{const k=norm(raw);if(!k)return;let t=map.get(k);if(!t){t={raw:raw.trim(),qty:null,lines:0,vars:[]};map.set(k,t)}t.lines++;if(qty!==null)t.qty=(t.qty||0)+qty};
+  for(let line of String(text).split(/\r?\n/)){
+    line=line.trim();if(!line)continue;
+    const parts=line.split(/[\t;,]+/).map(x=>x.trim()).filter(Boolean);
+    if(parts.length===2&&isQty(parts[1]))push(parts[0],toQty(parts[1]));
+    else if(parts.length===1){const t=parts[0],m=t.match(/^(.*\S)\s+(-?\d{1,6})$/);
+      if(m&&!lookup(t).length)push(m[1],toQty(m[2]));else push(t,null)}
+    else for(const q of parts)push(q,null);
+  }
+  const out=[...map.values()];
+  for(const t of out){
+    let m=lookup(t.raw);
+    if(!m.length&&/\s/.test(t.raw)){const acc=new Map();for(const q of t.raw.split(/\s+/))for(const v of lookup(q))acc.set(v.id,v);m=[...acc.values()]}
+    t.vars=m;if(countRepeats&&t.qty===null)t.qty=t.lines;
+  }
   return out;
 }
-function setList(tokens,text){
+function setList(tokens,text,rep){
   if(!tokens||!tokens.length){LIST=null;try{localStorage.removeItem('stockconf-list::'+INV.id)}catch{}}
   else{const ids=new Set(),pk=new Set();for(const t of tokens)for(const v of t.vars){ids.add(v.id);pk.add(v.p.key)}
-    LIST={tokens,ids,prodKeys:pk,text};try{localStorage.setItem('stockconf-list::'+INV.id,text)}catch{}}
+    LIST={tokens,ids,prodKeys:pk,text,rep:!!rep};try{localStorage.setItem('stockconf-list::'+INV.id,text);localStorage.setItem('stockconf-listrep::'+INV.id,rep?'1':'')}catch{}}
 }
 const vv=p=>LIST?p.vars.filter(v=>LIST.ids.has(v.id)):p.vars;   // variantes no âmbito
 const scope=()=>LIST?variantsAll.filter(v=>LIST.ids.has(v.id)):variantsAll;
@@ -442,7 +473,8 @@ function renderListBar(){
   b.hidden=false;b.replaceChildren();
   b.append(`Lista ativa: ${LIST.tokens.length} códigos · ${found} encontrados`+(miss?` · ${miss} não encontrados`:'')+` · ${scope().length} SKUs · validados ${ok+err}/${scope().length}`+(err?` (${err} divergências)`:''));
   const e=el('button',null,'Editar');e.type='button';e.onclick=openList;const r=el('button',null,'Remover lista');r.type='button';r.onclick=()=>{setList(null);page=1;render()};
-  b.append(e,r);
+  const c=el('button',null,'Comparar com inventário');c.type='button';c.onclick=()=>openCompare(LIST.tokens);
+  b.append(c,e,r);
 }
 function renderChips(){
   const c=$('chips');c.replaceChildren();
@@ -584,7 +616,7 @@ $('file').onchange=async e=>{
 
 // ---------- lista: diálogo ----------
 function previewList(){
-  const text=$('ldTxt').value,toks=parseList(text);const res=$('ldRes');res.replaceChildren();
+  const text=$('ldTxt').value,toks=parseList(text,$('ldRep').checked);const res=$('ldRes');res.replaceChildren();
   if(!toks.length){$('ldInfo').textContent='';return toks}
   const found=toks.filter(t=>t.vars.length),miss=toks.filter(t=>!t.vars.length);
   const ids=new Set();found.forEach(t=>t.vars.forEach(v=>ids.add(v.id)));
@@ -594,11 +626,12 @@ function previewList(){
     const c=el('button','btn','Copiar não encontrados');c.type='button';c.style.marginTop='6px';c.onclick=async()=>{try{await navigator.clipboard.writeText(miss.map(t=>t.raw).join('\n'));toast('Copiado')}catch{toast('Não foi possível copiar')}};res.append(c)}
   return toks;
 }
-function openList(){$('ldTxt').value=LIST?LIST.text:'';previewList();$('ld').showModal()}
+function openList(){$('ldTxt').value=LIST?LIST.text:'';$('ldRep').checked=LIST?LIST.rep:false;previewList();$('ld').showModal()}
+$('ldRep').onchange=previewList;
 $('lstBtn').onclick=openList;
 $('ldTxt').oninput=previewList;
-$('ldApply').onclick=()=>{const t=$('ldTxt').value,toks=parseList(t);if(!toks.some(x=>x.vars.length)){toast('Nenhum código encontrado no inventário');return}
-  setList(toks,t);page=1;view='all';$('ld').close();render();toast(`Lista aplicada: ${scope().length} SKUs`)};
+$('ldApply').onclick=()=>{const t=$('ldTxt').value,rp=$('ldRep').checked,toks=parseList(t,rp);if(!toks.some(x=>x.vars.length)){toast('Nenhum código encontrado no inventário');return}
+  setList(toks,t,rp);page=1;view='all';$('ld').close();render();toast(`Lista aplicada: ${scope().length} SKUs`)};
 $('ldClear').onclick=()=>{setList(null);$('ldTxt').value='';previewList();page=1;render();$('ld').close()};
 $('ldFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let txt='';
   try{if(/\.xlsx?$/i.test(f.name)){if(!window.XLSX)return toast('Biblioteca Excel indisponível (precisa de internet). Cola os códigos em texto.');
@@ -606,10 +639,58 @@ $('ldFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let txt=''
     else txt=await f.text()}catch{return toast('Não foi possível ler o ficheiro')}
   $('ldTxt').value=txt;previewList();e.target.value=''};
 
+// ---------- comparação lista vs inventário ----------
+let CMP=null,cmpTab='all';
+function matchType(t){const k=norm(t.raw);if(idxRef.has(k))return 'Referência';if(idxCode.has(k))return 'Artigo';if(idxAlt.has(k))return 'Alternativo';return t.vars.length?'Texto':'—'}
+function buildCompare(tokens){
+  const rows=tokens.map(t=>{const sys=t.vars.reduce((a,v)=>a+v.stock,0);const found=t.vars.length>0;
+    let st,diff=null;
+    if(!found)st='miss';else if(t.qty===null)st='noq';else{diff=t.qty-sys;st=diff===0?'eq':'diff'}
+    return {raw:t.raw,type:matchType(t),skus:t.vars.length,sys:found?sys:null,qty:t.qty,diff,st,vars:t.vars}});
+  const ids=new Set();rows.forEach(r=>r.vars.forEach(v=>ids.add(v.id)));
+  const out=variantsAll.filter(v=>!ids.has(v.id));
+  return {rows,ids,out,outUnits:out.reduce((a,v)=>a+v.stock,0)};
+}
+const ST={eq:'Igual',diff:'Diferente',miss:'Não encontrado',noq:'Sem quantidade'};
+function openCompare(tokens){
+  CMP=buildCompare(tokens);cmpTab='all';renderCompare();$('cd').showModal();
+}
+function renderCompare(){
+  const R=CMP.rows,c={all:R.length,eq:0,diff:0,miss:0,noq:0};R.forEach(r=>c[r.st]++);
+  const withQ=R.filter(r=>r.qty!==null&&r.sys!==null);
+  const sumQ=withQ.reduce((a,r)=>a+r.qty,0),sumS=withQ.reduce((a,r)=>a+r.sys,0);
+  const exc=withQ.reduce((a,r)=>a+Math.max(0,r.qty-r.sys),0),fal=withQ.reduce((a,r)=>a+Math.max(0,r.sys-r.qty),0);
+  const sg=n=>(n>0?'+':'')+nf.format(n);
+  $('cdSum').innerHTML=`<div class="cdkpis"><span>${nf.format(R.length)} códigos na lista</span><span style="color:#1f8a4c">${c.eq} iguais</span><span style="color:#c0392b">${c.diff} diferentes</span><span style="color:#c0392b">${c.miss} não encontrados</span><span>${c.noq} sem quantidade</span></div>
+   <div class="cdkpis"><span>Com quantidade: lista ${nf.format(sumQ)} vs sistema ${nf.format(sumS)} (${sg(sumQ-sumS)})</span><span style="color:#1f8a4c">Excessos +${nf.format(exc)}</span><span style="color:#c0392b">Faltas −${nf.format(fal)}</span><span>No inventário e fora da lista: ${nf.format(CMP.out.length)} SKUs · ${nf.format(CMP.outUnits)} un.</span></div>`;
+  $('cdTabs').replaceChildren(...[['all','Todos'],['diff','Diferenças'],['miss','Não encontrados'],['eq','Iguais'],['noq','Sem quantidade']].map(([k,l])=>{const b=el('button','tab');b.type='button';b.setAttribute('aria-pressed',cmpTab===k);b.append(l,el('span','k',String(c[k])));b.onclick=()=>{cmpTab=k;renderCompare()};return b}));
+  const LIM=400,vis=R.filter(r=>cmpTab==='all'||r.st===cmpTab);
+  $('cdBody').replaceChildren(...vis.slice(0,LIM).map(r=>{const tr=el('tr','s-'+r.st);
+    for(const v of [r.raw,r.type,r.skus||'',r.sys===null?'':nf.format(r.sys),r.qty===null?'':nf.format(r.qty),r.diff===null?'':sg(r.diff),ST[r.st]])tr.append(el('td',null,String(v)));return tr}));
+  $('cdMore').textContent=vis.length>LIM?`A mostrar ${LIM} de ${nf.format(vis.length)}. A exportação inclui todos.`:'';
+  $('cdApply').disabled=!R.some(r=>r.qty!==null&&r.skus===1);
+}
+$('ldCmp').onclick=()=>{const toks=parseList($('ldTxt').value,$('ldRep').checked);if(!toks.length)return toast('Cola primeiro a lista');openCompare(toks)};
+$('cdApply').onclick=()=>{
+  const ok=CMP.rows.filter(r=>r.qty!==null&&r.skus===1),skip=CMP.rows.filter(r=>r.qty!==null&&r.skus>1).length;
+  if(!ok.length)return;
+  if(!confirm(`Registar a quantidade da lista como contagem de ${ok.length} SKUs (igual ao sistema = confirmado; diferente = divergência)?`+(skip?`\n${skip} códigos com vários tamanhos não são aplicados (não dá para repartir a quantidade).`:'')))return;
+  for(const r of ok){const v=r.vars[0];conf[v.id]=Math.max(0,r.qty)}save();render();toast(`${ok.length} SKUs atualizados`)};
+$('cdExp').onclick=()=>{
+  const rows=CMP.rows.map(r=>({CODIGO_LISTA:r.raw,TIPO:r.type,SKUS:r.skus,STOCK_SISTEMA:r.sys===null?'':r.sys,QTD_LISTA:r.qty===null?'':r.qty,DIFERENCA:r.diff===null?'':r.diff,ESTADO:ST[r.st]}));
+  const only=CMP.out.map(v=>({REFERENCIA:v.ref,COD_ALTERNATIVO:v.alt,CODIGO:v.p.code,ARTIGO:v.p.name,MARCA:v.p.brand,COR:v.p.color,TAM:v.size,STOCK_SISTEMA:v.stock}));
+  const base='Comparacao_lista_'+INV.id+'_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
+  if(window.XLSX){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Lista vs inventário');
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.filter(r=>r.ESTADO==='Diferente'||r.ESTADO==='Não encontrado')),'Diferenças');
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(only),'Só no inventário');XLSX.writeFile(wb,base+'.xlsx')}
+  else{const cols=Object.keys(rows[0]),esc=x=>`"${String(x).replace(/"/g,'""')}"`;
+    download(base+'.csv',new Blob(['\ufeff'+[cols.join(';'),...rows.map(r=>cols.map(c=>esc(r[c])).join(';'))].join('\n')],{type:'text/csv;charset=utf-8'}))}
+  toast('Exportado')};
+
 // ---------- init ----------
 function init(rows){
   build(rows);buildIndex();load();LIST=null;
-  try{const st=localStorage.getItem('stockconf-list::'+INV.id);if(st){const tk=parseList(st);if(tk.some(t=>t.vars.length))setList(tk,st)}}catch{}
+  try{const st=localStorage.getItem('stockconf-list::'+INV.id),rp=!!localStorage.getItem('stockconf-listrep::'+INV.id);if(st){const tk=parseList(st,rp);if(tk.some(t=>t.vars.length))setList(tk,st,rp)}}catch{}
   for(const f of FACETS)sel[f.k].clear();view='pend';page=1;$('q').value='';
   $('invdate').textContent=INV.label+(INV.date?' · '+INV.date:'');
   buildDropdowns();render();
