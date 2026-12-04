@@ -115,21 +115,84 @@ dialog .cap{padding:10px 14px;font-weight:650;display:flex;justify-content:space
 .toast.on{opacity:1}
 @media(max-width:640px){.fbar{position:static}.mf{display:block}.ddsw{display:none;grid-template-columns:1fr 1fr;gap:8px;width:100%}.fbar.mfo .ddsw{display:grid}.fld.search{flex-basis:100%}.v .cnt{width:60px}.grid{grid-template-columns:1fr 1fr;gap:9px}.v{grid-template-columns:40px 1fr auto}.name{font-size:.88rem}.panel{position:fixed;left:8px;right:8px;top:auto;bottom:8px;width:auto;max-width:none}.opts{max-height:45vh}}
 @media(max-width:430px){.grid{grid-template-columns:1fr}}
+
+/* ---- acabamento profissional ---- */
+:root{--ink:#0f1f24;--paper:#f4f6f5;--line:#e1e6e3;--green:#12382f;--green2:#1e5a49;--accent:#b8e86a;--radius:14px}
+body{font-feature-settings:"tnum" 1,"cv11" 1;-webkit-font-smoothing:antialiased}
+header.top{background:linear-gradient(180deg,#0e2e27,#12382f);border-bottom:0;box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
+.top .wrap{display:block;padding-top:16px;padding-bottom:14px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{display:flex;gap:14px;align-items:center}
+.mark{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--accent);color:#0e2e27;font-weight:900;font-size:1.25rem;letter-spacing:-.04em}
+.brandline{font-size:.68rem;letter-spacing:.16em;font-weight:700;color:#9fc4b2}
+h1{margin:1px 0 0;font-size:clamp(1.25rem,2.6vw,1.7rem);font-weight:750;letter-spacing:-.02em}
+.sub{font-size:.8rem;color:#b5d3c4;margin-top:1px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 10px}
+.kpi{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 14px;display:grid;gap:2px}
+.kl{font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:#a9cbb9;font-weight:650}
+.kv{display:flex;align-items:baseline;gap:6px}.kv b{font-size:1.5rem;font-weight:750;color:#fff;letter-spacing:-.02em}.kv small{color:#a9cbb9;font-size:.82rem}
+.kpi.err .kv b{color:#ffb4a8}
+.bar{height:8px;background:rgba(255,255,255,.14);border-radius:8px}
+.btn{border-radius:10px;border-color:#c5d0c9;font-weight:650;font-size:.88rem;transition:background .15s,border-color .15s}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#0e2e27}
+.btn.primary:hover{background:#c9f07f}
+.fbar{background:rgba(244,246,245,.94);backdrop-filter:blur(8px)}
+.fld{font-size:.68rem;letter-spacing:.06em;text-transform:uppercase}
+.fld input[type=search],.fld select,.dd>button{border-radius:10px;border-color:#c5d0c9;font-size:.9rem}
+.dd>button:hover,.fld input:hover,.fld select:hover{border-color:#8fa79b}
+.dd.has>button{background:#eaf4e1;border-color:var(--green2);color:#0e2e27}
+.tab{border-radius:10px;border-color:#c5d0c9;font-size:.88rem}
+.tab[aria-pressed=true]{background:var(--green);border-color:var(--green)}
+.card{border-radius:var(--radius);border-color:var(--line);box-shadow:0 1px 2px rgba(15,31,36,.05);transition:box-shadow .15s,transform .15s}
+.card:hover{box-shadow:0 8px 22px -10px rgba(15,31,36,.25)}
+.card.st-ok{border-color:#7cc99a;box-shadow:0 0 0 1px #7cc99a}
+.card.st-err{border-color:#e39a8f;box-shadow:0 0 0 1px #e39a8f}
+.ph{aspect-ratio:4/3;background:#fff;border-bottom:1px solid var(--line)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;padding:6px;object-fit:contain}.sumform .fld{gap:6px}
+.ph .badge{background:rgba(15,31,36,.86);border-radius:20px;padding:3px 10px;font-weight:700}
+.ph .st{border-radius:20px;padding:3px 10px}
+.brand{letter-spacing:.1em;font-size:.7rem}
+.name{font-size:.95rem;font-weight:680;min-height:2.4em}
+.meta span{background:#f0f3f1;color:#4b605a;border-radius:20px;padding:1px 8px;font-size:.72rem}
+.vars{gap:0;border:1px solid var(--line);border-radius:11px;overflow:hidden;margin-top:4px}
+.v{border:0;border-radius:0;border-bottom:1px solid var(--line);background:#fff;padding:6px 8px;grid-template-columns:44px 1fr auto}
+.v:last-child{border-bottom:0}
+.v.hl{background:#f1f8ea;box-shadow:inset 3px 0 0 var(--green2)}
+.v.done{background:var(--okbg)}.v.diff{background:var(--errbg)}
+.v .cnt{border-radius:8px}
+.v .ok{border-radius:8px;background:var(--green)}
+.cardfoot .btn{border-radius:9px}
+.dlg-body{padding:6px 20px 20px}
+.sumtab{width:100%;border-collapse:collapse;margin:8px 0 16px}
+.sumtab td{padding:9px 4px;border-bottom:1px solid var(--line)}.sumtab td:last-child{text-align:right;font-weight:750;font-variant-numeric:tabular-nums}
+.sumtab tr.neg td:last-child{color:var(--err)}.sumtab tr.pos td:last-child{color:var(--ok)}
+.sumform{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.sumform input{width:100%;min-height:42px;border:1px solid #c5d0c9;border-radius:10px;padding:8px 10px}
+#sd h2{margin:0;font-size:1.15rem;padding:16px 20px 4px}
+.sdacts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:640px){.kpis{grid-template-columns:1fr 1fr}.kv b{font-size:1.25rem}.sumform{grid-template-columns:1fr}}
+@media print{body{background:#fff}header.top,.fbar,main,.toast,#lb{display:none!important}#sd{display:block!important;position:static;box-shadow:none;max-width:100%}.sdacts{display:none}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <div><div class="brandline">58 SURF SHOP · CAPARICA · ARMAZÉM 29</div><h1>Confirmação de stock · INV.29</h1><div class="brandline" id="invdate" style="margin-top:3px;font-weight:500;letter-spacing:.04em"></div></div>
-  <div class="prog">
-    <div class="prog-nums"><span><b id="pDone">0</b> / <span id="pTot">0</span> SKUs (tamanhos) confirmados</span><span><b id="pErr">0</b> divergências</span><span><b id="pUnits">0</b> / <span id="pUnitsTot">0</span> unidades</span><span><b id="pPct">0%</b></span></div>
-    <div class="bar"><i class="b-ok" id="bOk"></i><i class="b-err" id="bErr"></i></div>
+  <div class="hd">
+    <div class="logo"><span class="mark">58</span><div><div class="brandline">58 SURF SHOP · CAPARICA</div><h1>Validação de stock</h1><div class="sub" id="invdate"></div></div></div>
+    <div class="top-actions">
+      <button class="btn ghost" id="sum" type="button">Resumo da validação</button>
+      <button class="btn primary" id="exp" type="button">Exportar Excel</button>
+      <button class="btn ghost" id="imp" type="button">Outro inventário</button>
+      <button class="btn ghost" id="rst" type="button">Repor</button>
+      <input type="file" id="file" accept=".xlsx,.xls" hidden>
+    </div>
   </div>
-  <div class="top-actions">
-    <button class="btn primary" id="exp">Exportar Excel</button>
-    <button class="btn ghost" id="imp">Carregar outro inventário</button>
-    <button class="btn ghost" id="rst">Repor</button>
-    <input type="file" id="file" accept=".xlsx,.xls" hidden>
+  <div class="kpis">
+    <div class="kpi"><span class="kl">SKUs validados</span><span class="kv"><b id="pDone">0</b><small>/ <span id="pTot">0</span></small></span></div>
+    <div class="kpi err"><span class="kl">Divergências</span><span class="kv"><b id="pErr">0</b><small id="pDiffU"></small></span></div>
+    <div class="kpi"><span class="kl">Unidades validadas</span><span class="kv"><b id="pUnits">0</b><small>/ <span id="pUnitsTot">0</span></small></span></div>
+    <div class="kpi"><span class="kl">Progresso</span><span class="kv"><b id="pPct">0%</b></span></div>
   </div>
+  <div class="bar"><i class="b-ok" id="bOk"></i><i class="b-err" id="bErr"></i></div>
 </div></header>
 
 <div class="fbar"><div class="wrap">
@@ -158,6 +221,11 @@ dialog .cap{padding:10px 14px;font-weight:650;display:flex;justify-content:space
 </main>
 
 <dialog id="lb"><div class="cap"><span id="lbT"></span><form method="dialog"><button class="btn">Fechar</button></form></div><img id="lbI" alt=""></dialog>
+<dialog id="sd"><h2>Resumo da validação de stock</h2><div class="dlg-body">
+<div class="sub" style="color:#5b6f6b" id="sdSub"></div>
+<div class="sumform"><label class="fld">Responsável pela validação<input id="sdWho" placeholder="Nome"></label><label class="fld">Data<input id="sdDate" type="date"></label></div>
+<table class="sumtab" id="sdTab"></table>
+<div class="sdacts"><button class="btn" id="sdPrint" type="button">Imprimir / PDF</button><button class="btn primary" id="sdExp" type="button">Exportar Excel</button><form method="dialog"><button class="btn">Fechar</button></form></div></div></dialog>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" async></script>
 <script>
@@ -330,6 +398,8 @@ function renderChips(){
 function renderProgress(){
   let ok=0,err=0,uOk=0,uTot=0;
   for(const v of variantsAll){uTot+=v.stock;const s=vstate(v);if(s==='ok'){ok++;uOk+=v.stock}else if(s==='err')err++}
+  let dU=0;for(const v of variantsAll)if(vstate(v)==='err')dU+=conf[v.id]-v.stock;
+  $('pDiffU').textContent=err?`${dU>0?'+':''}${dU} un.`:'';
   const T=variantsAll.length||1;
   $('pDone').textContent=nf.format(ok);$('pTot').textContent=nf.format(variantsAll.length);$('pErr').textContent=nf.format(err);
   $('pUnits').textContent=nf.format(uOk);$('pUnitsTot').textContent=nf.format(uTot);
@@ -405,6 +475,8 @@ $('exp').onclick=()=>{
   const base=`Confirmacao_${INV.id}_${stamp}`;
   if(window.XLSX){
     const wb=XLSX.utils.book_new();
+    const m=summary();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Validação de stock',INV.label],['Inventário',INV.date||''],['Responsável',localStorage.getItem(WHO+INV.id)||''],['Exportado em',new Date().toLocaleString('pt-PT')],[],['SKUs total',m.total],['Validados sem diferença',m.ok],['Com divergência',m.err],['Por contar',m.pend],['Unidades sistema',m.uSys],['Excessos',m.pos],['Faltas',m.neg],['Diferença líquida',m.net]]),'Resumo');
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Todos');
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.filter(r=>r.ESTADO==='Divergência')),'Divergências');
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.filter(r=>r.ESTADO==='Por contar')),'Por contar');
@@ -416,6 +488,26 @@ $('exp').onclick=()=>{
   }
   toast('Exportado');
 };
+function summary(){
+  let ok=0,err=0,pend=0,uSys=0,uCnt=0,uOkSys=0,pos=0,neg=0;
+  for(const v of variantsAll){uSys+=v.stock;const s=vstate(v);if(s==='pend')pend++;else{uCnt+=conf[v.id];uOkSys+=v.stock;if(s==='ok')ok++;else{err++;const d=conf[v.id]-v.stock;d>0?pos+=d:neg+=d}}}
+  return {ok,err,pend,total:variantsAll.length,uSys,uCnt,uOkSys,pos,neg,net:pos+neg};
+}
+const WHO='stockconf-who::';
+function openSummary(){
+  const m=summary();$('sdSub').textContent=INV.label+(INV.date?' · inventário de '+INV.date:'');
+  $('sdWho').value=localStorage.getItem(WHO+INV.id)||'';$('sdDate').value=new Date().toISOString().slice(0,10);
+  const R=(l,v,c)=>`<tr class="${c||''}"><td>${l}</td><td>${v}</td></tr>`;
+  const sg=n=>(n>0?'+':'')+nf.format(n);
+  $('sdTab').innerHTML=R('SKUs (tamanhos) no inventário',nf.format(m.total))+R('Validados sem diferença',nf.format(m.ok))+R('Com divergência',nf.format(m.err),m.err?'neg':'')+R('Por contar',nf.format(m.pend))+
+    R('Unidades no sistema (total)',nf.format(m.uSys))+R('Unidades contadas (SKUs já contados)',nf.format(m.uCnt))+R('Excessos (contado &gt; sistema)',sg(m.pos),m.pos?'pos':'')+R('Faltas (contado &lt; sistema)',sg(m.neg),m.neg?'neg':'')+R('Diferença líquida (unidades)',sg(m.net),m.net<0?'neg':m.net>0?'pos':'')+
+    R('Estado',m.pend?`Em curso · ${((m.ok+m.err)/m.total*100).toFixed(1).replace('.',',')}% contado`:'Contagem completa');
+  $('sd').showModal();
+}
+$('sum').onclick=openSummary;
+$('sdWho').oninput=()=>localStorage.setItem(WHO+INV.id,$('sdWho').value);
+$('sdPrint').onclick=()=>window.print();
+$('sdExp').onclick=()=>$('exp').click();
 $('rst').onclick=()=>{if(!Object.keys(conf).length)return toast('Nada para repor');
   if(confirm('Apagar TODAS as confirmações deste inventário? Exporta primeiro se quiseres guardar.')){conf={};save();render()}};
 
