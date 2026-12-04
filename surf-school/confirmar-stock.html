@@ -172,7 +172,9 @@ h1{margin:1px 0 0;font-size:clamp(1.25rem,2.6vw,1.7rem);font-weight:750;letter-s
 .sdacts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:640px){.kpis{grid-template-columns:1fr 1fr}.kv b{font-size:1.25rem}.sumform{grid-template-columns:1fr}}
 #rpPrint{display:none}
-@media print{body>*:not(#rpPrint){display:none!important}#rpPrint{display:block!important}body{background:#fff}@page{size:A4;margin:12mm}}
+#rpFullView{display:none}body.rpfull #rpFullView{display:block;background:#fff;padding:10px}body.rpfull>*:not(#rpFullView){display:none!important}
+.rpbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px 0 14px}
+@media print{body>*:not(#rpPrint):not(#rpFullView){display:none!important}#rpPrint{display:block!important}body{background:#fff}.rpbar{display:none!important}body.rpfull #rpFullView{padding:0}@page{size:A4;margin:12mm}}
 #rp{max-width:min(96vw,940px);width:96vw}
 .rphead{display:flex;justify-content:space-between;align-items:center;padding:14px 20px 4px}.rphead h2{margin:0;font-size:1.15rem}
 .sumform3{display:grid;grid-template-columns:1fr 1fr 160px;gap:10px}
@@ -264,9 +266,10 @@ h1{margin:1px 0 0;font-size:clamp(1.25rem,2.6vw,1.7rem);font-weight:750;letter-s
 <label><input type="checkbox" id="oPend"> Por contar</label>
 <label><input type="checkbox" id="oOk"> Confirmados sem diferença</label>
 <label><input type="checkbox" id="oPhoto" checked> Fotografias</label></div>
-<div class="sdacts"><button class="btn primary" id="rpPrintBtn" type="button">Imprimir / PDF</button><button class="btn" id="rpSave" type="button">Guardar relatório (HTML)</button><button class="btn" id="rpXls" type="button">Exportar Excel</button></div>
+<div class="sdacts"><button class="btn primary" id="rpPrintBtn" type="button">Imprimir / PDF</button><button class="btn" id="rpShare" type="button">Partilhar</button><button class="btn" id="rpFull" type="button">Ver em página inteira</button><button class="btn" id="rpSave" type="button">Guardar relatório (HTML)</button><button class="btn" id="rpXls" type="button">Exportar Excel</button></div>
 <div class="rpscroll"><div id="rpPrev"></div></div></div></dialog>
 <div id="rpPrint"></div>
+<div id="rpFullView"></div>
 <dialog id="ld"><h2 style="margin:0;padding:16px 20px 2px;font-size:1.15rem">Lista de códigos a validar</h2><div class="dlg-body">
 <div class="verrow"><label class="fld">Versão da lista<select id="ldVer"></select></label><label class="fld grow">Nome da versão<input id="ldName" placeholder="Ex.: Lista 1 · 05/12"></label></div>
 <p class="sub" style="color:#5b6f6b;margin:4px 0 10px">Cola a lista tal como a recebes: só códigos (um por linha) ou colunas com ou sem cabeçalho (código, descrição, quantidade, em qualquer ordem). Aceita <b>referência</b> (um tamanho), <b>código do artigo</b> (todas as cores e tamanhos) e <b>código alternativo</b>. Cada versão fica guardada.</p>
@@ -673,7 +676,7 @@ const REPORT_CSS=`.rp{font:12px/1.4 system-ui,-apple-system,"Segoe UI",sans-seri
 .rp .k{font-size:10px;letter-spacing:.14em;font-weight:700;color:#12382f}
 .rp h1{margin:2px 0;font-size:20px;letter-spacing:-.01em}
 .rp h2{margin:16px 0 6px;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:#12382f;border-bottom:1px solid #cfd8d3;padding-bottom:3px}
-.rp .sub{color:#444}.rp .meta{text-align:right;font-size:10.5px;color:#444;white-space:nowrap}
+.rp .rsub{font-size:12px;color:#444}.rp .rmeta{display:block;text-align:right;font-size:10.5px;color:#444;white-space:nowrap}
 .rp table{width:100%;border-collapse:collapse;margin:4px 0}
 .rp th{background:#eef2ef;text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;padding:5px 6px;border:1px solid #cfd8d3}
 .rp td{padding:4px 6px;border:1px solid #dfe5e1;vertical-align:middle}
@@ -682,7 +685,7 @@ const REPORT_CSS=`.rp{font:12px/1.4 system-ui,-apple-system,"Segoe UI",sans-seri
 .rp td.cd{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;word-break:break-all}
 .rp td.im{width:54px;text-align:center}.rp td.im img{width:46px;height:58px;object-fit:contain;display:block;margin:auto}.rp .nf{font-size:8px;color:#888}
 .rp small{color:#555}.rp .neg{color:#b3261e;font-weight:700}.rp .pos{color:#1a7f43;font-weight:700}
-.rp .kv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.rp .kv div{border:1px solid #cfd8d3;border-radius:6px;padding:6px 8px}.rp .kv b{display:block;font-size:16px}.rp .kv span{font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:#555}
+.rp .rk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.rp .rk div{border:1px solid #cfd8d3;border-radius:6px;padding:6px 8px}.rp .rk b{display:block;font-size:16px}.rp .rk span{font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:#555}
 .rp .obs{border:1px solid #cfd8d3;border-radius:6px;min-height:34px;padding:6px 8px;white-space:pre-wrap}
 .rp .none{color:#555;font-style:italic;padding:4px 0}
 .rp .sig{display:grid;grid-template-columns:1fr 1fr;gap:16mm;margin-top:10mm;page-break-inside:avoid}
@@ -704,10 +707,10 @@ function reportHTML(o){
     return `<tr>${photoTd(v.p)}<td class="cd"><b>${esc(v.ref)}</b><br><small>${esc(v.alt)}</small></td><td>${esc(v.p.name)}<br><small>${esc(v.p.brand)} · ${esc(v.p.color)} · Tam ${esc(v.size)}</small></td><td class="n">${v.stock}</td><td class="n">${c===undefined?'':c}</td><td class="n ${d<0?'neg':d>0?'pos':''}">${d===''?'':sg(d)}</td></tr>`}).join('');
   const vTable=(arr)=>`<table><thead><tr>${photoTh}<th>Referência / alt.</th><th>Artigo</th><th>Sistema</th><th>Contado</th><th>Dif.</th></tr></thead><tbody>${vRows(arr)}</tbody></table>`;
   const sec=(title,cnt,body)=>`<h2>${title} (${nf.format(cnt)})</h2>${cnt?body:'<div class="none">Sem registos.</div>'}`;
-  let h=`<div class="rp"><div class="rp-h"><div><div class="k">GRUPO DESPOMAR · 58 SURF</div><h1>Relatório de validação de stock</h1><div class="sub">${esc(INV.label)}${INV.date?' · inventário de '+esc(INV.date):''}</div>
-    <div class="sub">Âmbito: ${LIST?`lista «${esc(LIST.name)}» — ${LIST.tokens.length} códigos, ${nf.format(S.length)} SKUs`:`inventário completo — ${nf.format(S.length)} SKUs`}</div></div>
-    <div class="meta">Emitido em ${now.toLocaleString('pt-PT')}<br>Código de controlo: <b>${ctl}</b></div></div>`;
-  h+=`<h2>Resumo</h2><div class="kv"><div><b>${nf.format(m.total)}</b><span>SKUs no âmbito</span></div><div><b>${nf.format(m.ok)}</b><span>Validados sem diferença</span></div><div><b class="${m.err?'neg':''}">${nf.format(m.err)}</b><span>Com divergência</span></div><div><b>${nf.format(m.pend)}</b><span>Por contar</span></div>
+  let h=`<div class="rp"><div class="rp-h"><div><div class="k">GRUPO DESPOMAR · 58 SURF</div><h1>Relatório de validação de stock</h1><div class="rsub">${esc(INV.label)}${INV.date?' · inventário de '+esc(INV.date):''}</div>
+    <div class="rsub">Âmbito: ${LIST?`lista «${esc(LIST.name)}» — ${LIST.tokens.length} códigos, ${nf.format(S.length)} SKUs`:`inventário completo — ${nf.format(S.length)} SKUs`}</div></div>
+    <div class="rmeta">Emitido em ${now.toLocaleString('pt-PT')}<br>Código de controlo: <b>${ctl}</b></div></div>`;
+  h+=`<h2>Resumo</h2><div class="rk"><div><b>${nf.format(m.total)}</b><span>SKUs no âmbito</span></div><div><b>${nf.format(m.ok)}</b><span>Validados sem diferença</span></div><div><b class="${m.err?'neg':''}">${nf.format(m.err)}</b><span>Com divergência</span></div><div><b>${nf.format(m.pend)}</b><span>Por contar</span></div>
     <div><b>${nf.format(m.uSys)}</b><span>Unidades no sistema</span></div><div><b>${nf.format(m.uCnt)}</b><span>Unidades contadas</span></div><div><b class="${m.pos?'pos':''}">${sg(m.pos)}</b><span>Excessos</span></div><div><b class="${m.neg?'neg':''}">${sg(m.neg)}</b><span>Faltas</span></div></div>
     <p style="margin:6px 0 0">Estado: <b>${m.pend?`em curso — ${((m.ok+m.err)/(m.total||1)*100).toFixed(1).replace('.',',')}% contado`:'contagem completa'}</b> · diferença líquida: <b>${sg(m.net)}</b> unidades.</p>`;
   if(o.div)h+=sec('Divergências de contagem',div.length,vTable(div));
@@ -740,10 +743,26 @@ $('rpPrintBtn').onclick=async()=>{
   await Promise.race([Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))),new Promise(r=>setTimeout(r,5000))]);
   window.print();
 };
-$('rpSave').onclick=()=>{
-  const o=reportOpts(),stamp=new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
-  const html=`<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório de validação de stock · ${esc(INV.label)}</title><style>${REPORT_CSS}body{margin:0;background:#e9ecea}.rp{background:#fff;padding:12mm;margin:8px auto}.np{text-align:center;padding:10px}@media print{body{background:#fff}.np{display:none}.rp{padding:0;margin:0}@page{size:A4;margin:12mm}}</style></head><body><div class="np"><button onclick="print()" style="font:600 15px system-ui;padding:10px 18px">Imprimir / Guardar PDF</button></div>${reportHTML(o)}</body></html>`;
-  download(`Relatorio_validacao_${INV.id}_${stamp}.html`,new Blob([html],{type:'text/html;charset=utf-8'}));toast('Relatório guardado');
+function standaloneHTML(o){return `<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório de validação de stock · ${esc(INV.label)}</title><style>${REPORT_CSS}body{margin:0;background:#e9ecea}.rp{background:#fff;padding:12mm;margin:8px auto}.np{text-align:center;padding:10px}@media print{body{background:#fff}.np{display:none}.rp{padding:0;margin:0}@page{size:A4;margin:12mm}}</style></head><body><div class="np"><button onclick="print()" style="font:600 15px system-ui;padding:10px 18px">Imprimir / Guardar PDF</button></div>${reportHTML(o)}</body></html>`}
+const rpFileName=()=>`Relatorio_validacao_${INV.id}_${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.html`;
+$('rpSave').onclick=()=>{download(rpFileName(),new Blob([standaloneHTML(reportOpts())],{type:'text/html;charset=utf-8'}));toast('Relatório guardado')};
+// telemóvel: partilhar o relatório (WhatsApp, e-mail, Ficheiros) para imprimir noutro dispositivo
+$('rpShare').onclick=async()=>{
+  try{
+    const f=new File([standaloneHTML(reportOpts())],rpFileName(),{type:'text/html'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Relatório de validação de stock'});return}
+    toast('Este navegador não permite partilhar ficheiros. Usa "Guardar relatório (HTML)" ou "Ver em página inteira".');
+  }catch(e){if(e&&e.name!=='AbortError')toast('Não foi possível partilhar: '+(e.message||e.name))}
+};
+// página inteira: o "Imprimir / Guardar PDF" nativo do navegador funciona fora da janela modal
+$('rpFull').onclick=()=>{
+  const o=reportOpts(),v=$('rpFullView');v.replaceChildren();
+  const bar=el('div','rpbar');const back=el('button','btn','← Voltar à app');back.type='button';
+  const pr=el('button','btn primary','Imprimir / Guardar PDF');pr.type='button';
+  bar.append(back,pr);const body=el('div');body.innerHTML=reportHTML(o);v.append(bar,body);
+  $('rp').close();document.body.classList.add('rpfull');scrollTo(0,0);
+  back.onclick=()=>{document.body.classList.remove('rpfull');v.replaceChildren()};
+  pr.onclick=()=>window.print();
 };
 $('rpXls').onclick=()=>$('exp').click();
 $('rst').onclick=()=>{if(!Object.keys(conf).length)return toast('Nada para repor');
