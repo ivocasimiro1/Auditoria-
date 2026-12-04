@@ -172,6 +172,14 @@ h1{margin:1px 0 0;font-size:clamp(1.25rem,2.6vw,1.7rem);font-weight:750;letter-s
 .sdacts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:640px){.kpis{grid-template-columns:1fr 1fr}.kv b{font-size:1.25rem}.sumform{grid-template-columns:1fr}}
 @media print{body{background:#fff}header.top,.fbar,main,.toast,#lb{display:none!important}#sd{display:block!important;position:static;box-shadow:none;max-width:100%}.sdacts{display:none}}
+
+#ld textarea{width:100%;border:1px solid #c5d0c9;border-radius:10px;padding:10px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical;min-height:140px}
+.ldfile{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#ldRes{margin-bottom:12px;font-size:.88rem}
+#ldRes .miss{max-height:140px;overflow:auto;background:var(--warnbg);border:1px solid #e8c77a;border-radius:10px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;font-size:.78rem;margin-top:6px;white-space:pre-wrap;word-break:break-all}
+.lstbar{margin-top:9px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#e9f3ff;border:1px solid #b4d0ee;color:#123a63;border-radius:10px;padding:7px 12px;font-size:.85rem;font-weight:600}
+.lstbar[hidden]{display:none}.lstbar button{border:0;background:none;color:#0b4fa1;font-weight:750;text-decoration:underline}
+#lstBtn.on{background:#123a63;color:#fff;border-color:#123a63}
 </style>
 </head>
 <body>
@@ -201,9 +209,11 @@ h1{margin:1px 0 0;font-size:clamp(1.25rem,2.6vw,1.7rem);font-weight:750;letter-s
     <button class="btn mf" id="mf" type="button">Filtros ▾</button><div id="dds" class="ddsw"></div>
     <label class="fld">Ordenar<select id="order">
       <option value="hier">Categoria › Marca › Nome</option><option value="name">Nome A–Z</option><option value="stock">Maior stock</option><option value="priceUp">Preço ↑</option><option value="priceDown">Preço ↓</option><option value="photo">Com fotografia primeiro</option></select></label>
+    <button class="btn" id="lstBtn" type="button">Lista de códigos</button>
     <button class="btn" id="clear">Limpar filtros</button>
   </div>
   <div class="chips" id="chips"></div>
+  <div class="lstbar" id="lstbar" hidden></div>
 </div></div>
 
 <main class="wrap">
@@ -226,6 +236,12 @@ h1{margin:1px 0 0;font-size:clamp(1.25rem,2.6vw,1.7rem);font-weight:750;letter-s
 <div class="sumform"><label class="fld">Responsável pela validação<input id="sdWho" placeholder="Nome"></label><label class="fld">Data<input id="sdDate" type="date"></label></div>
 <table class="sumtab" id="sdTab"></table>
 <div class="sdacts"><button class="btn" id="sdPrint" type="button">Imprimir / PDF</button><button class="btn primary" id="sdExp" type="button">Exportar Excel</button><form method="dialog"><button class="btn">Fechar</button></form></div></div></dialog>
+<dialog id="ld"><h2 style="margin:0;padding:16px 20px 2px;font-size:1.15rem">Validar só uma lista de códigos</h2><div class="dlg-body">
+<p class="sub" style="color:#5b6f6b;margin:4px 0 10px">Cola os códigos (um por linha, ou separados por vírgula, ponto e vírgula ou tab). Aceita o <b>código do artigo</b> (todas as cores e tamanhos), a <b>referência</b> (um tamanho) e o <b>código alternativo</b>.</p>
+<textarea id="ldTxt" rows="9" placeholder="AA0BO0153&#10;BS1SL0010&#10;122-ALH-LGPU-906&#10;AA0BO0324RDTC602" spellcheck="false" autocapitalize="off"></textarea>
+<div class="ldfile"><label class="btn">Ou carregar ficheiro (.txt .csv .xlsx)<input type="file" id="ldFile" accept=".txt,.csv,.xlsx,.xls" hidden></label><span id="ldInfo" class="sub" style="color:#5b6f6b"></span></div>
+<div id="ldRes"></div>
+<div class="sdacts"><button class="btn" id="ldClear" type="button">Remover lista</button><button class="btn primary" id="ldApply" type="button">Aplicar lista</button><form method="dialog"><button class="btn">Fechar</button></form></div></div></dialog>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" async></script>
 <script>
@@ -264,6 +280,31 @@ function build(rows){
     variantsAll.push(...p.vars);
   }
 }
+// ---------- lista de códigos ----------
+const norm=x=>String(x??'').trim().toUpperCase().replace(/["'\u00a0]/g,'');
+let LIST=null; // {tokens:[{raw,matches:Set(variantIds)}], ids:Set, prodKeys:Set}
+let idxCode,idxRef,idxAlt;
+function buildIndex(){idxCode=new Map();idxRef=new Map();idxAlt=new Map();
+  const add=(m,k,v)=>{k=norm(k);if(!k)return;(m.get(k)||m.set(k,[]).get(k)).push(v)};
+  for(const v of variantsAll){add(idxCode,v.p.code,v);add(idxRef,v.ref,v);add(idxAlt,v.alt,v)}}
+function lookup(tok){const k=norm(tok);const r=new Map();
+  for(const m of [idxCode,idxRef,idxAlt])for(const v of (m.get(k)||[]))r.set(v.id,v);return [...r.values()]}
+function parseList(text){
+  const seen=new Set(),toks=[];
+  for(const raw of String(text).split(/[\n\r\t;,]+/)){const t=raw.trim();if(!t)continue;const k=norm(t);if(seen.has(k))continue;seen.add(k);toks.push(t)}
+  const out=[];
+  for(const t of toks){let m=lookup(t);
+    if(!m.length&&/\s/.test(t)){const parts=t.split(/\s+/);let acc=new Map();for(const q of parts)for(const v of lookup(q))acc.set(v.id,v);m=[...acc.values()]}
+    out.push({raw:t,vars:m})}
+  return out;
+}
+function setList(tokens,text){
+  if(!tokens||!tokens.length){LIST=null;try{localStorage.removeItem('stockconf-list::'+INV.id)}catch{}}
+  else{const ids=new Set(),pk=new Set();for(const t of tokens)for(const v of t.vars){ids.add(v.id);pk.add(v.p.key)}
+    LIST={tokens,ids,prodKeys:pk,text};try{localStorage.setItem('stockconf-list::'+INV.id,text)}catch{}}
+}
+const vv=p=>LIST?p.vars.filter(v=>LIST.ids.has(v.id)):p.vars;   // variantes no âmbito
+const scope=()=>LIST?variantsAll.filter(v=>LIST.ids.has(v.id)):variantsAll;
 const photoUrl=p=>{if(!p.photoIdx)return null;const c=p.code.toLowerCase(),col=String(p.colorCode).toLowerCase();return `https://58surf.com/media/catalog/product/${c[0]}/${c[1]}/${c}_${col}_${p.photoIdx}.jpg`};
 
 // ---------- estado (localStorage) ----------
@@ -272,8 +313,8 @@ const SK=()=>'stockconf::'+INV.id;
 function load(){try{conf=JSON.parse(localStorage.getItem(SK())||'{}')}catch{conf={}}}
 function save(){try{localStorage.setItem(SK(),JSON.stringify(conf))}catch{toast('Atenção: não foi possível guardar neste navegador')}}
 const vstate=v=>{const c=conf[v.id];if(c===undefined)return 'pend';return c===v.stock?'ok':'err'};
-function pstate(p){let ok=0,err=0;for(const v of p.vars){const s=vstate(v);if(s==='ok')ok++;else if(s==='err')err++}
-  if(err)return 'err';if(ok===p.vars.length)return 'ok';return 'pend'}
+function pstate(p){const V=vv(p);let ok=0,err=0;for(const v of V){const s=vstate(v);if(s==='ok')ok++;else if(s==='err')err++}
+  if(err)return 'err';if(V.length&&ok===V.length)return 'ok';return 'pend'}
 
 // ---------- filtros facetados ----------
 const FACETS=[
@@ -282,13 +323,14 @@ const FACETS=[
  {k:'brand',label:'Marca',get:p=>[p.brand]},
  {k:'gen',label:'Género',get:p=>[p.gen]},
  {k:'color',label:'Cor',get:p=>[p.color]},
- {k:'size',label:'Tamanho',get:p=>p.vars.map(v=>v.size)},
+ {k:'size',label:'Tamanho',get:p=>vv(p).map(v=>v.size)},
  {k:'season',label:'Coleção',get:p=>[p.season]},
 ];
 const sel={};FACETS.forEach(f=>sel[f.k]=new Set());
 let view='pend',page=1,query=[];const PAGE=48;
 function passFacet(p,f){const s=sel[f.k];if(!s.size)return true;return f.get(p).some(x=>s.has(x))}
 function passBase(p){
+  if(LIST&&!LIST.prodKeys.has(p.key))return false;
   if($('onlyPhoto').checked&&!p.photoIdx)return false;
   if($('onlyMulti').checked&&p.stock<2)return false;
   for(const q of query)if(!p.search.includes(q))return false;
@@ -372,7 +414,7 @@ function render(){
     priceUp:(a,b)=>a.price-b.price||name(a,b),priceDown:(a,b)=>b.price-a.price||name(a,b),photo:(a,b)=>(!!b.photoIdx-!!a.photoIdx)||name(a,b)};
   res.sort(S[$('order').value]);lastResult=res;
   const pages=Math.max(1,Math.ceil(res.length/PAGE));page=Math.min(page,pages);
-  const units=res.reduce((s,p)=>s+p.stock,0);
+  const units=res.reduce((s,p)=>s+vv(p).reduce((a,v)=>a+v.stock,0),0);
   $('count').textContent=`${nf.format(res.length)} artigos · ${nf.format(units)} unidades`;
   const grid=$('grid');grid.replaceChildren(...res.slice((page-1)*PAGE,page*PAGE).map(card));
   const em=$('empty');em.hidden=!!res.length;
@@ -385,12 +427,22 @@ function render(){
     a.onclick=()=>{page--;render();scrollTo({top:0})};b.onclick=()=>{page++;render();scrollTo({top:0})};
     nav.append(a,s,b);
   }
-  renderChips();renderProgress();
+  renderChips();renderProgress();renderListBar();
 }
 function renderTabs(tc){
   const T=[['pend','Por confirmar'],['err','Divergências'],['ok','Confirmados'],['all','Todos']];
   $('tabs').replaceChildren(...T.map(([k,l])=>{const b=el('button','tab');b.type='button';b.setAttribute('aria-pressed',view===k);
     b.append(l,el('span','k',nf.format(tc[k])));b.onclick=()=>{view=k;page=1;render()};return b}));
+}
+function renderListBar(){
+  const b=$('lstbar'),btn=$('lstBtn');btn.classList.toggle('on',!!LIST);btn.textContent=LIST?`Lista de códigos (${LIST.tokens.length})`:'Lista de códigos';
+  if(!LIST){b.hidden=true;return}
+  const found=LIST.tokens.filter(t=>t.vars.length).length,miss=LIST.tokens.length-found;
+  let ok=0,err=0;for(const v of scope()){const s=vstate(v);if(s==='ok')ok++;else if(s==='err')err++}
+  b.hidden=false;b.replaceChildren();
+  b.append(`Lista ativa: ${LIST.tokens.length} códigos · ${found} encontrados`+(miss?` · ${miss} não encontrados`:'')+` · ${scope().length} SKUs · validados ${ok+err}/${scope().length}`+(err?` (${err} divergências)`:''));
+  const e=el('button',null,'Editar');e.type='button';e.onclick=openList;const r=el('button',null,'Remover lista');r.type='button';r.onclick=()=>{setList(null);page=1;render()};
+  b.append(e,r);
 }
 function renderChips(){
   const c=$('chips');c.replaceChildren();
@@ -401,11 +453,11 @@ function renderChips(){
 }
 function renderProgress(){
   let ok=0,err=0,uOk=0,uTot=0;
-  for(const v of variantsAll){uTot+=v.stock;const s=vstate(v);if(s==='ok'){ok++;uOk+=v.stock}else if(s==='err')err++}
-  let dU=0;for(const v of variantsAll)if(vstate(v)==='err')dU+=conf[v.id]-v.stock;
+  for(const v of scope()){uTot+=v.stock;const s=vstate(v);if(s==='ok'){ok++;uOk+=v.stock}else if(s==='err')err++}
+  let dU=0;for(const v of scope())if(vstate(v)==='err')dU+=conf[v.id]-v.stock;
   $('pDiffU').textContent=err?`${dU>0?'+':''}${dU} un.`:'';
-  const T=variantsAll.length||1;
-  $('pDone').textContent=nf.format(ok);$('pTot').textContent=nf.format(variantsAll.length);$('pErr').textContent=nf.format(err);
+  const T=scope().length||1;
+  $('pDone').textContent=nf.format(ok);$('pTot').textContent=nf.format(scope().length);$('pErr').textContent=nf.format(err);
   $('pUnits').textContent=nf.format(uOk);$('pUnitsTot').textContent=nf.format(uTot);
   $('pPct').textContent=((ok+err)/T*100).toFixed(1).replace('.',',')+'%';
   $('bOk').style.width=(ok/T*100)+'%';$('bErr').style.width=(err/T*100)+'%';
@@ -425,19 +477,19 @@ function card(p){
     ph.append(img);
     ph.onclick=()=>{const li=$('lbI');li.onerror=emb?()=>{li.onerror=null;li.src=emb}:null;li.src=(emb&&photoUrl(p))||url;$('lbT').textContent=p.name;$('lb').showModal()};
   }else{const n=el('div','nophoto');n.append('Sem fotografia');ph.append(n);ph.style.cursor='default'}
-  const bd=el('span','badge',`Stock ${p.stock}`);ph.append(bd);
+  const VV=vv(p);const bd=el('span','badge',`Stock ${VV.reduce((a,v)=>a+v.stock,0)}`);ph.append(bd);
   if(st!=='pend'){ph.append(el('span','st',st==='ok'?'✓ CONFIRMADO':'⚠ DIVERGÊNCIA'))}
   const b=el('div','body');
   b.append(el('div','brand',p.brand),el('div','name',p.name));
   const m=el('div','meta');for(const t of [p.family,p.gen,p.color,p.code,'Col. '+p.season])m.append(el('span',null,t));b.append(m);
   const vs=el('div','vars');
-  for(const v of p.vars)vs.append(vrow(v,p,card_refresh));
+  for(const v of VV)vs.append(vrow(v,p,card_refresh));
   b.append(vs);
-  const pend=p.vars.filter(v=>vstate(v)==='pend');
+  const pend=VV.filter(v=>vstate(v)==='pend');
   const ft=el('div','cardfoot');
-  ft.append(el('span',null,p.price<Infinity?'PVP '+eur.format(p.price)+(p.vars.length>1&&p.vars.some(v=>v.pvp!==p.price)?'+':''):''));
-  const all=el('button','btn',pend.length?`Confirmar ${pend.length===p.vars.length?'tudo':'restantes'} ✓`:'Repor artigo');all.type='button';
-  all.onclick=()=>{if(pend.length)pend.forEach(v=>setConf(v,v.stock));else p.vars.forEach(v=>setConf(v,null));render()};
+  const pr=Math.min(...VV.map(v=>v.pvp||Infinity));ft.append(el('span',null,pr<Infinity?'PVP '+eur.format(pr)+(VV.length>1&&VV.some(v=>v.pvp!==pr)?'+':''):''));
+  const all=el('button','btn',pend.length?`Confirmar ${pend.length===VV.length?'tudo':'restantes'} ✓`:'Repor artigo');all.type='button';
+  all.onclick=()=>{if(pend.length)pend.forEach(v=>setConf(v,v.stock));else VV.forEach(v=>setConf(v,null));render()};
   ft.append(all);b.append(ft);
   c.append(ph,b);
   function card_refresh(){render()}
@@ -469,7 +521,7 @@ function vrow(v,p,done){
 // ---------- exportar ----------
 function exportRows(){
   const lab={pend:'Por contar',ok:'Confirmado',err:'Divergência'};
-  return variantsAll.map(v=>{const c=conf[v.id],s=vstate(v);return {
+  return scope().map(v=>{const c=conf[v.id],s=vstate(v);return {
     'REFERENCIA':v.ref,'COD_ALTERNATIVO':v.alt,'CODIGO':v.p.code,'ARTIGO':v.p.name,'MARCA':v.p.brand,'FAMILIA':v.p.family,'CATEGORIA':v.p.cat,
     'GENERO':v.p.gen,'COR':v.p.color,'TAM':v.size,'PVP':v.pvp,'STOCK_SISTEMA':v.stock,'CONTADO':c===undefined?'':c,
     'DIFERENCA':c===undefined?'':c-v.stock,'ESTADO':lab[s]}});
@@ -495,8 +547,8 @@ $('exp').onclick=()=>{
 };
 function summary(){
   let ok=0,err=0,pend=0,uSys=0,uCnt=0,uOkSys=0,pos=0,neg=0;
-  for(const v of variantsAll){uSys+=v.stock;const s=vstate(v);if(s==='pend')pend++;else{uCnt+=conf[v.id];uOkSys+=v.stock;if(s==='ok')ok++;else{err++;const d=conf[v.id]-v.stock;d>0?pos+=d:neg+=d}}}
-  return {ok,err,pend,total:variantsAll.length,uSys,uCnt,uOkSys,pos,neg,net:pos+neg};
+  for(const v of scope()){uSys+=v.stock;const s=vstate(v);if(s==='pend')pend++;else{uCnt+=conf[v.id];uOkSys+=v.stock;if(s==='ok')ok++;else{err++;const d=conf[v.id]-v.stock;d>0?pos+=d:neg+=d}}}
+  return {ok,err,pend,total:scope().length,uSys,uCnt,uOkSys,pos,neg,net:pos+neg};
 }
 const WHO='stockconf-who::';
 function openSummary(){
@@ -530,9 +582,34 @@ $('file').onchange=async e=>{
   INV={id,label:f.name,date:''};PHOTO={};init(rows);toast('Inventário carregado: '+f.name);
 };
 
+// ---------- lista: diálogo ----------
+function previewList(){
+  const text=$('ldTxt').value,toks=parseList(text);const res=$('ldRes');res.replaceChildren();
+  if(!toks.length){$('ldInfo').textContent='';return toks}
+  const found=toks.filter(t=>t.vars.length),miss=toks.filter(t=>!t.vars.length);
+  const ids=new Set();found.forEach(t=>t.vars.forEach(v=>ids.add(v.id)));
+  $('ldInfo').textContent='';
+  const d=el('div');d.innerHTML=`<b>${toks.length}</b> códigos distintos · <b style="color:#1f8a4c">${found.length} encontrados</b> (${ids.size} SKUs/tamanhos)`+(miss.length?` · <b style="color:#c0392b">${miss.length} não encontrados</b>`:'');res.append(d);
+  if(miss.length){const m=el('div','miss');m.textContent=miss.map(t=>t.raw).join('\n');res.append(m);
+    const c=el('button','btn','Copiar não encontrados');c.type='button';c.style.marginTop='6px';c.onclick=async()=>{try{await navigator.clipboard.writeText(miss.map(t=>t.raw).join('\n'));toast('Copiado')}catch{toast('Não foi possível copiar')}};res.append(c)}
+  return toks;
+}
+function openList(){$('ldTxt').value=LIST?LIST.text:'';previewList();$('ld').showModal()}
+$('lstBtn').onclick=openList;
+$('ldTxt').oninput=previewList;
+$('ldApply').onclick=()=>{const t=$('ldTxt').value,toks=parseList(t);if(!toks.some(x=>x.vars.length)){toast('Nenhum código encontrado no inventário');return}
+  setList(toks,t);page=1;view='all';$('ld').close();render();toast(`Lista aplicada: ${scope().length} SKUs`)};
+$('ldClear').onclick=()=>{setList(null);$('ldTxt').value='';previewList();page=1;render();$('ld').close()};
+$('ldFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let txt='';
+  try{if(/\.xlsx?$/i.test(f.name)){if(!window.XLSX)return toast('Biblioteca Excel indisponível (precisa de internet). Cola os códigos em texto.');
+      const wb=XLSX.read(await f.arrayBuffer());const aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});txt=aoa.map(r=>r.filter(x=>x!=='').join('\t')).join('\n')}
+    else txt=await f.text()}catch{return toast('Não foi possível ler o ficheiro')}
+  $('ldTxt').value=txt;previewList();e.target.value=''};
+
 // ---------- init ----------
 function init(rows){
-  build(rows);load();
+  build(rows);buildIndex();load();LIST=null;
+  try{const st=localStorage.getItem('stockconf-list::'+INV.id);if(st){const tk=parseList(st);if(tk.some(t=>t.vars.length))setList(tk,st)}}catch{}
   for(const f of FACETS)sel[f.k].clear();view='pend';page=1;$('q').value='';
   $('invdate').textContent=INV.label+(INV.date?' · '+INV.date:'');
   buildDropdowns();render();
