@@ -171,7 +171,18 @@ h1{margin:1px 0 0;font-size:clamp(1.25rem,2.6vw,1.7rem);font-weight:750;letter-s
 #sd h2{margin:0;font-size:1.15rem;padding:16px 20px 4px}
 .sdacts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:640px){.kpis{grid-template-columns:1fr 1fr}.kv b{font-size:1.25rem}.sumform{grid-template-columns:1fr}}
-@media print{body{background:#fff}header.top,.fbar,main,.toast,#lb{display:none!important}#sd{display:block!important;position:static;box-shadow:none;max-width:100%}.sdacts{display:none}}
+#rpPrint{display:none}
+@media print{body>*:not(#rpPrint){display:none!important}#rpPrint{display:block!important}body{background:#fff}@page{size:A4;margin:12mm}}
+#rp{max-width:min(96vw,940px);width:96vw}
+.rphead{display:flex;justify-content:space-between;align-items:center;padding:14px 20px 4px}.rphead h2{margin:0;font-size:1.15rem}
+.sumform3{display:grid;grid-template-columns:1fr 1fr 160px;gap:10px}
+.sumform3 input,#rp textarea{width:100%;min-height:42px;border:1px solid #c5d0c9;border-radius:10px;padding:8px 10px;font:inherit}
+.rpopts{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:.86rem}.rpopts label{display:flex;gap:6px;align-items:center}
+.rpscroll{overflow:auto;max-height:52vh;border:1px solid var(--line);border-radius:10px;padding:10px;background:#f4f6f5;margin-top:10px}
+.verrow{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}.verrow .grow{flex:1;min-width:160px}.verrow select,.verrow input{min-height:42px;border:1px solid #c5d0c9;border-radius:10px;padding:8px 10px;font:inherit;width:100%}
+#ldRes .how{background:#eef2ef;border-radius:8px;padding:6px 10px;font-size:.8rem;color:#33463f;margin-bottom:6px}
+.verswitch{border:1px solid #8fb4dc;border-radius:8px;background:#fff;color:#123a63;font-weight:700;padding:4px 6px;max-width:44vw}
+@media(max-width:640px){.sumform3{grid-template-columns:1fr}}
 
 #ld textarea{width:100%;border:1px solid #c5d0c9;border-radius:10px;padding:10px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical;min-height:140px}
 .ldfile{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
@@ -199,7 +210,7 @@ h1{margin:1px 0 0;font-size:clamp(1.25rem,2.6vw,1.7rem);font-weight:750;letter-s
   <div class="hd">
     <div class="logo"><span class="mark">58</span><div><div class="brandline">58 SURF SHOP · CAPARICA</div><h1>Validação de stock</h1><div class="sub" id="invdate"></div></div></div>
     <div class="top-actions">
-      <button class="btn ghost" id="sum" type="button">Resumo da validação</button>
+      <button class="btn ghost" id="sum" type="button">Relatório</button>
       <button class="btn primary" id="exp" type="button">Exportar Excel</button>
       <button class="btn ghost" id="imp" type="button">Outro inventário</button>
       <button class="btn ghost" id="rst" type="button">Repor</button>
@@ -243,18 +254,27 @@ h1{margin:1px 0 0;font-size:clamp(1.25rem,2.6vw,1.7rem);font-weight:750;letter-s
 </main>
 
 <dialog id="lb"><div class="cap"><span id="lbT"></span><form method="dialog"><button class="btn">Fechar</button></form></div><img id="lbI" alt=""></dialog>
-<dialog id="sd"><h2>Resumo da validação de stock</h2><div class="dlg-body">
-<div class="sub" style="color:#5b6f6b" id="sdSub"></div>
-<div class="sumform"><label class="fld">Responsável pela validação<input id="sdWho" placeholder="Nome"></label><label class="fld">Data<input id="sdDate" type="date"></label></div>
-<table class="sumtab" id="sdTab"></table>
-<div class="sdacts"><button class="btn" id="sdPrint" type="button">Imprimir / PDF</button><button class="btn primary" id="sdExp" type="button">Exportar Excel</button><form method="dialog"><button class="btn">Fechar</button></form></div></div></dialog>
-<dialog id="ld"><h2 style="margin:0;padding:16px 20px 2px;font-size:1.15rem">Validar só uma lista de códigos</h2><div class="dlg-body">
-<p class="sub" style="color:#5b6f6b;margin:4px 0 10px">Cola os códigos (um por linha), opcionalmente com a quantidade a seguir (<code>AA0BO0153;2</code>, ou separado por tab/vírgula/espaço). Aceita o <b>código do artigo</b> (todas as cores e tamanhos), a <b>referência</b> (um tamanho) e o <b>código alternativo</b>.</p>
+<dialog id="rp"><div class="rphead"><h2>Relatório de validação</h2><form method="dialog"><button class="btn">Fechar</button></form></div><div class="dlg-body">
+<div class="sumform3"><label class="fld">Auditor<input id="rpAud" placeholder="Nome do auditor" autocomplete="off"></label><label class="fld">Responsável de loja<input id="rpRes" placeholder="Nome do responsável" autocomplete="off"></label><label class="fld">Data<input id="rpDate" type="date"></label></div>
+<label class="fld" style="margin-top:8px">Observações<textarea id="rpObs" rows="2" placeholder="Opcional"></textarea></label>
+<div class="rpopts"><b>Incluir:</b>
+<label><input type="checkbox" id="oDiv" checked> Divergências de contagem</label>
+<label><input type="checkbox" id="oCmp" checked> Diferenças face à lista</label>
+<label><input type="checkbox" id="oMiss" checked> Códigos não encontrados</label>
+<label><input type="checkbox" id="oPend"> Por contar</label>
+<label><input type="checkbox" id="oOk"> Confirmados sem diferença</label>
+<label><input type="checkbox" id="oPhoto" checked> Fotografias</label></div>
+<div class="sdacts"><button class="btn primary" id="rpPrintBtn" type="button">Imprimir / PDF</button><button class="btn" id="rpSave" type="button">Guardar relatório (HTML)</button><button class="btn" id="rpXls" type="button">Exportar Excel</button></div>
+<div class="rpscroll"><div id="rpPrev"></div></div></div></dialog>
+<div id="rpPrint"></div>
+<dialog id="ld"><h2 style="margin:0;padding:16px 20px 2px;font-size:1.15rem">Lista de códigos a validar</h2><div class="dlg-body">
+<div class="verrow"><label class="fld">Versão da lista<select id="ldVer"></select></label><label class="fld grow">Nome da versão<input id="ldName" placeholder="Ex.: Lista 1 · 05/12"></label></div>
+<p class="sub" style="color:#5b6f6b;margin:4px 0 10px">Cola a lista tal como a recebes: só códigos (um por linha) ou colunas com ou sem cabeçalho (código, descrição, quantidade, em qualquer ordem). Aceita <b>referência</b> (um tamanho), <b>código do artigo</b> (todas as cores e tamanhos) e <b>código alternativo</b>. Cada versão fica guardada.</p>
 <textarea id="ldTxt" rows="9" placeholder="AA0BO0153&#10;BS1SL0010&#10;122-ALH-LGPU-906&#10;AA0BO0324RDTC602" spellcheck="false" autocapitalize="off"></textarea>
 <div class="ldfile"><label class="btn">Ou carregar ficheiro (.txt .csv .xlsx)<input type="file" id="ldFile" accept=".txt,.csv,.xlsx,.xls" hidden></label><span id="ldInfo" class="sub" style="color:#5b6f6b"></span></div>
 <label class="ldrep"><input type="checkbox" id="ldRep"> Linhas repetidas contam 1 unidade (leitor de códigos)</label>
 <div id="ldRes"></div>
-<div class="sdacts"><button class="btn" id="ldClear" type="button">Remover lista</button><button class="btn" id="ldCmp" type="button">Comparar com inventário</button><button class="btn primary" id="ldApply" type="button">Aplicar lista</button><form method="dialog"><button class="btn">Fechar</button></form></div></div></dialog>
+<div class="sdacts"><button class="btn" id="ldDel" type="button">Eliminar versão</button><button class="btn" id="ldClear" type="button">Desativar lista</button><button class="btn" id="ldCmp" type="button">Comparar com inventário</button><button class="btn primary" id="ldApply" type="button">Aplicar lista</button><form method="dialog"><button class="btn">Fechar</button></form></div></div></dialog>
 <dialog id="cd"><h2 style="margin:0;padding:16px 20px 2px;font-size:1.15rem">Comparação: lista vs inventário</h2><div class="dlg-body">
 <div id="cdSum"></div>
 <div class="tabs" id="cdTabs" style="margin:10px 0"></div>
@@ -308,18 +328,56 @@ function buildIndex(){idxCode=new Map();idxRef=new Map();idxAlt=new Map();
   for(const v of variantsAll){add(idxCode,v.p.code,v);add(idxRef,v.ref,v);add(idxAlt,v.alt,v)}}
 function lookup(tok){const k=norm(tok);const r=new Map();
   for(const m of [idxCode,idxRef,idxAlt])for(const v of (m.get(k)||[]))r.set(v.id,v);return [...r.values()]}
-const isQty=x=>/^-?\d{1,6}([.,]0+)?$/.test(x);
+const isQty=x=>/^-?\d{1,6}([.,]0+)?$/.test(String(x).trim());
 const toQty=x=>Math.round(parseFloat(String(x).replace(',','.')));
+const H_ANY=/^(c[oó]d|ref|artigo|sku|ean|descri|nome|design|qt|quant|contad|stock|unid|un$|tam|cor$|marca|fam)/i;
+const H_CODE=/(c[oó]d|ref|artigo|sku|ean)/i, H_NOCODE=/(descri|nome|design)/i, H_QTY=/(^qt|quant|contad|stock|unid|^un$)/i, H_DESC=/(descri|nome|design)/i;
+const H_ONE=/^(c[oó]digos?|refer[eê]ncias?|artigos?|sku)$/i;
 function parseList(text,countRepeats){
+  const lines=String(text).replace(/ /g,' ').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  const out0={tokens:[],header:null,mode:'códigos'};
+  if(!lines.length){parseList.last=out0;return []}
+  const splitLine=l=>(l.includes('\t')?l.split('\t'):l.includes(';')?l.split(';'):l.split(',')).map(x=>x.trim().replace(/^"(.*)"$/,'$1'));
+  let rows=lines.map(splitLine);   // separador detetado linha a linha (tab > ; > ,)
+  // cabeçalho
+  let header=null;const r0=rows[0];
+  if(r0.length>=2&&!r0.some(c=>c&&lookup(c).length)&&r0.some(c=>c&&H_ANY.test(c)))header=rows.shift();
+  else if(r0.length===1&&H_ONE.test(r0[0])&&!lookup(r0[0]).length)header=rows.shift();
+  const ncols=Math.max(1,...rows.map(r=>r.length));
+  let codeCols=[],qtyCol=-1,descCol=-1;
+  if(header){
+    header.forEach((h,i)=>{if(h&&H_CODE.test(h)&&!H_NOCODE.test(h))codeCols.push(i)});
+    codeCols.sort((a,b)=>{const w=h=>/ref/i.test(h)?0:/altern/i.test(h)?2:1;return w(header[a])-w(header[b])||a-b});
+    qtyCol=header.findIndex((h,i)=>h&&H_QTY.test(h)&&!codeCols.includes(i));
+    descCol=header.findIndex((h,i)=>h&&H_DESC.test(h)&&!codeCols.includes(i));
+  }
+  // estatísticas por coluna (para detetar colunas quando não há cabeçalho)
+  const stat=[];for(let c=0;c<ncols;c++){let n=0,f=0,q=0;for(const r of rows){const x=r[c];if(x===undefined||x==='')continue;n++;if(isQty(x))q++;if(lookup(x).length)f++}stat.push({n,f:n?f/n:0,q:n?q/n:0})}
+  const qtyLike=stat.map(t=>t.n>=Math.max(1,rows.length*0.5)&&t.q>=0.8);
+  let allCells=false;
+  if(!codeCols.length){
+    if(ncols===1)codeCols=[0];
+    else{
+      const cand=stat.map((t,i)=>i).filter(i=>!qtyLike[i]||qtyLike.every(Boolean));
+      const strong=cand.filter(i=>stat[i].f>=0.5),weak=cand.filter(i=>stat[i].f>=0.2);
+      if(strong.length===1&&weak.length===1)codeCols=[strong[0]];            // 1 coluna de código clara
+      else if(qtyLike.some(Boolean)&&cand.length){codeCols=[cand.reduce((a,b)=>stat[b].f>stat[a].f?b:a,cand[0])]} // código + quantidade
+      else{codeCols=[...Array(ncols).keys()];allCells=true}                  // vários códigos por linha
+    }
+  }
+  if(qtyCol<0&&!allCells)qtyCol=qtyLike.findIndex((v,i)=>v&&!codeCols.includes(i));
   const map=new Map();
-  const push=(raw,qty)=>{const k=norm(raw);if(!k)return;let t=map.get(k);if(!t){t={raw:raw.trim(),qty:null,lines:0,vars:[]};map.set(k,t)}t.lines++;if(qty!==null)t.qty=(t.qty||0)+qty};
-  for(let line of String(text).split(/\r?\n/)){
-    line=line.trim();if(!line)continue;
-    const parts=line.split(/[\t;,]+/).map(x=>x.trim()).filter(Boolean);
-    if(parts.length===2&&isQty(parts[1]))push(parts[0],toQty(parts[1]));
-    else if(parts.length===1){const t=parts[0],m=t.match(/^(.*\S)\s+(-?\d{1,6})$/);
-      if(m&&!lookup(t).length)push(m[1],toQty(m[2]));else push(t,null)}
-    else for(const q of parts)push(q,null);
+  const push=(raw,qty,desc)=>{const k=norm(raw);if(!k)return;let t=map.get(k);if(!t){t={raw:raw.trim(),qty:null,lines:0,vars:[],desc:''};map.set(k,t)}t.lines++;if(qty!==null&&qty!==undefined&&!isNaN(qty))t.qty=(t.qty||0)+qty;if(desc&&!t.desc)t.desc=desc};
+  for(const r of rows){
+    if(allCells){for(const x of r)if(x)push(x,null);continue}
+    const trail=t=>{const m=t.match(/^(.*\S)\s+(-?\d{1,6})$/);return m&&!lookup(t).length?[m[1],toQty(m[2])]:null};  // "CÓDIGO 3"
+    if(ncols===1){const t=r[0];if(!t)continue;const tr=trail(t);if(tr)push(tr[0],tr[1]);else push(t,null);continue}
+    const cands=codeCols.map(i=>r[i]).filter(Boolean);if(!cands.length)continue;
+    let chosen=cands.find(x=>lookup(x).length)||cands[0];
+    const qv=qtyCol>=0?r[qtyCol]:undefined;
+    let qty=qv!==undefined&&qv!==''&&isQty(qv)?toQty(qv):null;
+    if(qty===null&&r.length===1){const tr=trail(chosen);if(tr){chosen=tr[0];qty=tr[1]}}
+    push(chosen,qty,descCol>=0?r[descCol]:'');
   }
   const out=[...map.values()];
   for(const t of out){
@@ -327,12 +385,28 @@ function parseList(text,countRepeats){
     if(!m.length&&/\s/.test(t.raw)){const acc=new Map();for(const q of t.raw.split(/\s+/))for(const v of lookup(q))acc.set(v.id,v);m=[...acc.values()]}
     t.vars=m;if(countRepeats&&t.qty===null)t.qty=t.lines;
   }
+  parseList.last={header:header?header.filter(Boolean).join(' | '):null,
+    mode:allCells?'vários códigos por linha':(codeCols.length?'coluna(s) de código: '+codeCols.map(i=>header&&header[i]?header[i]:('col. '+(i+1))).join(', '):'códigos')+(qtyCol>=0?' · quantidade: '+(header&&header[qtyCol]?header[qtyCol]:'col. '+(qtyCol+1)):'')};
   return out;
 }
-function setList(tokens,text,rep){
-  if(!tokens||!tokens.length){LIST=null;try{localStorage.removeItem('stockconf-list::'+INV.id)}catch{}}
-  else{const ids=new Set(),pk=new Set();for(const t of tokens)for(const v of t.vars){ids.add(v.id);pk.add(v.p.key)}
-    LIST={tokens,ids,prodKeys:pk,text,rep:!!rep};try{localStorage.setItem('stockconf-list::'+INV.id,text);localStorage.setItem('stockconf-listrep::'+INV.id,rep?'1':'')}catch{}}
+// versões da lista (várias listas guardadas por inventário)
+let VERS=[],ACTIVE=null;
+const VK='stockconf-vers::',AK='stockconf-vact::';
+function loadVers(){
+  try{VERS=JSON.parse(localStorage.getItem(VK+INV.id)||'[]')}catch{VERS=[]}
+  if(!VERS.length){try{const old=localStorage.getItem('stockconf-list::'+INV.id);if(old)VERS=[{id:'v1',name:'Lista 1',text:old,rep:!!localStorage.getItem('stockconf-listrep::'+INV.id)}]}catch{}}
+  try{ACTIVE=localStorage.getItem(AK+INV.id)||null}catch{ACTIVE=null}
+  if(ACTIVE&&!VERS.some(v=>v.id===ACTIVE))ACTIVE=null;
+}
+function saveVers(){try{localStorage.setItem(VK+INV.id,JSON.stringify(VERS));localStorage.setItem(AK+INV.id,ACTIVE||'')}catch{toast('Atenção: não foi possível guardar a lista neste navegador')}}
+function activate(id){
+  ACTIVE=id||null;
+  if(!ACTIVE){LIST=null;saveVers();return}
+  const v=VERS.find(x=>x.id===ACTIVE);if(!v){LIST=null;ACTIVE=null;saveVers();return}
+  const tokens=parseList(v.text,v.rep),info=parseList.last;
+  const ids=new Set(),pk=new Set();for(const t of tokens)for(const x of t.vars){ids.add(x.id);pk.add(x.p.key)}
+  LIST={tokens,ids,prodKeys:pk,text:v.text,rep:!!v.rep,name:v.name,id:v.id,info};
+  saveVers();
 }
 const vv=p=>LIST?p.vars.filter(v=>LIST.ids.has(v.id)):p.vars;   // variantes no âmbito
 const scope=()=>LIST?variantsAll.filter(v=>LIST.ids.has(v.id)):variantsAll;
@@ -466,15 +540,19 @@ function renderTabs(tc){
     b.append(l,el('span','k',nf.format(tc[k])));b.onclick=()=>{view=k;page=1;render()};return b}));
 }
 function renderListBar(){
-  const b=$('lstbar'),btn=$('lstBtn');btn.classList.toggle('on',!!LIST);btn.textContent=LIST?`Lista de códigos (${LIST.tokens.length})`:'Lista de códigos';
+  const b=$('lstbar'),btn=$('lstBtn');btn.classList.toggle('on',!!LIST);btn.textContent=LIST?`Lista: ${LIST.name}`:'Lista de códigos';
   if(!LIST){b.hidden=true;return}
   const found=LIST.tokens.filter(t=>t.vars.length).length,miss=LIST.tokens.length-found;
   let ok=0,err=0;for(const v of scope()){const s=vstate(v);if(s==='ok')ok++;else if(s==='err')err++}
   b.hidden=false;b.replaceChildren();
-  b.append(`Lista ativa: ${LIST.tokens.length} códigos · ${found} encontrados`+(miss?` · ${miss} não encontrados`:'')+` · ${scope().length} SKUs · validados ${ok+err}/${scope().length}`+(err?` (${err} divergências)`:''));
-  const e=el('button',null,'Editar');e.type='button';e.onclick=openList;const r=el('button',null,'Remover lista');r.type='button';r.onclick=()=>{setList(null);page=1;render()};
+  const txt=el('span',null,`${LIST.tokens.length} códigos · ${found} encontrados`+(miss?` · ${miss} não encontrados`:'')+` · ${scope().length} SKUs · validados ${ok+err}/${scope().length}`+(err?` (${err} divergências)`:''));
+  const sw=el('select','verswitch');sw.title='Mudar de versão da lista';
+  for(const v of VERS){const o=el('option',null,v.name);o.value=v.id;if(v.id===ACTIVE)o.selected=true;sw.append(o)}
+  sw.onchange=()=>{activate(sw.value);page=1;render()};
+  const e=el('button',null,'Editar');e.type='button';e.onclick=openList;
+  const r=el('button',null,'Desativar');r.type='button';r.onclick=()=>{activate(null);page=1;render()};
   const c=el('button',null,'Comparar com inventário');c.type='button';c.onclick=()=>openCompare(LIST.tokens);
-  b.append(c,e,r);
+  b.append(sw,txt,c,e,r);
 }
 function renderChips(){
   const c=$('chips');c.replaceChildren();
@@ -565,7 +643,7 @@ $('exp').onclick=()=>{
   if(window.XLSX){
     const wb=XLSX.utils.book_new();
     const m=summary();
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Validação de stock',INV.label],['Inventário',INV.date||''],['Responsável',localStorage.getItem(WHO+INV.id)||''],['Exportado em',new Date().toLocaleString('pt-PT')],[],['SKUs total',m.total],['Validados sem diferença',m.ok],['Com divergência',m.err],['Por contar',m.pend],['Unidades sistema',m.uSys],['Excessos',m.pos],['Faltas',m.neg],['Diferença líquida',m.net]]),'Resumo');
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Validação de stock',INV.label],['Inventário',INV.date||''],['Auditor',getMeta().aud||''],['Responsável de loja',getMeta().res||''],['Lista',LIST?LIST.name:'—'],['Exportado em',new Date().toLocaleString('pt-PT')],[],['SKUs total',m.total],['Validados sem diferença',m.ok],['Com divergência',m.err],['Por contar',m.pend],['Unidades sistema',m.uSys],['Excessos',m.pos],['Faltas',m.neg],['Diferença líquida',m.net]]),'Resumo');
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Todos');
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.filter(r=>r.ESTADO==='Divergência')),'Divergências');
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.filter(r=>r.ESTADO==='Por contar')),'Por contar');
@@ -582,21 +660,92 @@ function summary(){
   for(const v of scope()){uSys+=v.stock;const s=vstate(v);if(s==='pend')pend++;else{uCnt+=conf[v.id];uOkSys+=v.stock;if(s==='ok')ok++;else{err++;const d=conf[v.id]-v.stock;d>0?pos+=d:neg+=d}}}
   return {ok,err,pend,total:scope().length,uSys,uCnt,uOkSys,pos,neg,net:pos+neg};
 }
-const WHO='stockconf-who::';
-function openSummary(){
-  const m=summary();$('sdSub').textContent=INV.label+(INV.date?' · inventário de '+INV.date:'');
-  $('sdWho').value=localStorage.getItem(WHO+INV.id)||'';$('sdDate').value=new Date().toISOString().slice(0,10);
-  const R=(l,v,c)=>`<tr class="${c||''}"><td>${l}</td><td>${v}</td></tr>`;
+// ---------- relatório para assinar ----------
+const META='stockconf-rpmeta::';
+const getMeta=()=>{try{return JSON.parse(localStorage.getItem(META+INV.id)||'{}')}catch{return {}}};
+const setMeta=m=>{try{localStorage.setItem(META+INV.id,JSON.stringify(m))}catch{}};
+const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function ctlCode(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16).toUpperCase().padStart(8,'0')}
+const imgSrc=p=>(window.__IMG&&window.__IMG[p.key])||photoUrl(p)||null;
+const REPORT_CSS=`.rp{font:12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;background:#fff;max-width:200mm;margin:0 auto}
+.rp *{box-sizing:border-box}
+.rp-h{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:3px solid #12382f;padding-bottom:8px;margin-bottom:10px}
+.rp .k{font-size:10px;letter-spacing:.14em;font-weight:700;color:#12382f}
+.rp h1{margin:2px 0;font-size:20px;letter-spacing:-.01em}
+.rp h2{margin:16px 0 6px;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:#12382f;border-bottom:1px solid #cfd8d3;padding-bottom:3px}
+.rp .sub{color:#444}.rp .meta{text-align:right;font-size:10.5px;color:#444;white-space:nowrap}
+.rp table{width:100%;border-collapse:collapse;margin:4px 0}
+.rp th{background:#eef2ef;text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;padding:5px 6px;border:1px solid #cfd8d3}
+.rp td{padding:4px 6px;border:1px solid #dfe5e1;vertical-align:middle}
+.rp tr{page-break-inside:avoid}.rp thead{display:table-header-group}
+.rp td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rp td.cd{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;word-break:break-all}
+.rp td.im{width:54px;text-align:center}.rp td.im img{width:46px;height:58px;object-fit:contain;display:block;margin:auto}.rp .nf{font-size:8px;color:#888}
+.rp small{color:#555}.rp .neg{color:#b3261e;font-weight:700}.rp .pos{color:#1a7f43;font-weight:700}
+.rp .kv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.rp .kv div{border:1px solid #cfd8d3;border-radius:6px;padding:6px 8px}.rp .kv b{display:block;font-size:16px}.rp .kv span{font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:#555}
+.rp .obs{border:1px solid #cfd8d3;border-radius:6px;min-height:34px;padding:6px 8px;white-space:pre-wrap}
+.rp .none{color:#555;font-style:italic;padding:4px 0}
+.rp .sig{display:grid;grid-template-columns:1fr 1fr;gap:16mm;margin-top:10mm;page-break-inside:avoid}
+.rp .sig .box{padding-top:22mm}.rp .sig .line{border-top:1px solid #000;margin-bottom:3px}.rp .sig .role{font-weight:700}.rp .sig small{display:block}
+.rp .foot{margin-top:9mm;font-size:9.5px;color:#555;border-top:1px solid #cfd8d3;padding-top:5px}`;
+function reportOpts(){return {photos:$('oPhoto').checked,div:$('oDiv').checked,cmp:$('oCmp').checked,miss:$('oMiss').checked,pend:$('oPend').checked,ok:$('oOk').checked,
+  aud:$('rpAud').value.trim(),res:$('rpRes').value.trim(),obs:$('rpObs').value.trim(),date:$('rpDate').value}}
+function fmtDate(iso){if(!iso)return '';const [y,m,d]=iso.split('-');return `${d}/${m}/${y}`}
+function reportHTML(o){
   const sg=n=>(n>0?'+':'')+nf.format(n);
-  $('sdTab').innerHTML=R('SKUs (tamanhos) no inventário',nf.format(m.total))+R('Validados sem diferença',nf.format(m.ok))+R('Com divergência',nf.format(m.err),m.err?'neg':'')+R('Por contar',nf.format(m.pend))+
-    R('Unidades no sistema (total)',nf.format(m.uSys))+R('Unidades contadas (SKUs já contados)',nf.format(m.uCnt))+R('Excessos (contado &gt; sistema)',sg(m.pos),m.pos?'pos':'')+R('Faltas (contado &lt; sistema)',sg(m.neg),m.neg?'neg':'')+R('Diferença líquida (unidades)',sg(m.net),m.net<0?'neg':m.net>0?'pos':'')+
-    R('Estado',m.pend?`Em curso · ${((m.ok+m.err)/m.total*100).toFixed(1).replace('.',',')}% contado`:'Contagem completa');
-  $('sd').showModal();
+  const m=summary(),S=scope(),now=new Date();
+  const div=[],pend=[],okk=[];for(const v of S){const st=vstate(v);(st==='err'?div:st==='ok'?okk:pend).push(v)}
+  const hasQty=LIST&&LIST.tokens.some(t=>t.qty!==null);
+  const cmp=hasQty?buildCompare(LIST.tokens).rows:[];
+  const ctl=ctlCode(JSON.stringify([INV.id,LIST?LIST.name:'',S.map(v=>v.id+':'+(conf[v.id]??'')).join('|'),LIST?LIST.tokens.map(t=>t.raw+':'+(t.qty??'')).join('|'):'']));
+  const photoTd=p=>{if(!o.photos)return '';const src=p&&imgSrc(p);return `<td class="im">${src?`<img src="${esc(src)}" alt="" onerror="this.style.visibility='hidden'">`:'<span class="nf">sem foto</span>'}</td>`};
+  const photoTh=o.photos?'<th>Foto</th>':'';
+  const vRows=(arr,withCount)=>arr.map(v=>{const c=conf[v.id],d=c===undefined?'':c-v.stock;
+    return `<tr>${photoTd(v.p)}<td class="cd"><b>${esc(v.ref)}</b><br><small>${esc(v.alt)}</small></td><td>${esc(v.p.name)}<br><small>${esc(v.p.brand)} · ${esc(v.p.color)} · Tam ${esc(v.size)}</small></td><td class="n">${v.stock}</td><td class="n">${c===undefined?'':c}</td><td class="n ${d<0?'neg':d>0?'pos':''}">${d===''?'':sg(d)}</td></tr>`}).join('');
+  const vTable=(arr)=>`<table><thead><tr>${photoTh}<th>Referência / alt.</th><th>Artigo</th><th>Sistema</th><th>Contado</th><th>Dif.</th></tr></thead><tbody>${vRows(arr)}</tbody></table>`;
+  const sec=(title,cnt,body)=>`<h2>${title} (${nf.format(cnt)})</h2>${cnt?body:'<div class="none">Sem registos.</div>'}`;
+  let h=`<div class="rp"><div class="rp-h"><div><div class="k">GRUPO DESPOMAR · 58 SURF</div><h1>Relatório de validação de stock</h1><div class="sub">${esc(INV.label)}${INV.date?' · inventário de '+esc(INV.date):''}</div>
+    <div class="sub">Âmbito: ${LIST?`lista «${esc(LIST.name)}» — ${LIST.tokens.length} códigos, ${nf.format(S.length)} SKUs`:`inventário completo — ${nf.format(S.length)} SKUs`}</div></div>
+    <div class="meta">Emitido em ${now.toLocaleString('pt-PT')}<br>Código de controlo: <b>${ctl}</b></div></div>`;
+  h+=`<h2>Resumo</h2><div class="kv"><div><b>${nf.format(m.total)}</b><span>SKUs no âmbito</span></div><div><b>${nf.format(m.ok)}</b><span>Validados sem diferença</span></div><div><b class="${m.err?'neg':''}">${nf.format(m.err)}</b><span>Com divergência</span></div><div><b>${nf.format(m.pend)}</b><span>Por contar</span></div>
+    <div><b>${nf.format(m.uSys)}</b><span>Unidades no sistema</span></div><div><b>${nf.format(m.uCnt)}</b><span>Unidades contadas</span></div><div><b class="${m.pos?'pos':''}">${sg(m.pos)}</b><span>Excessos</span></div><div><b class="${m.neg?'neg':''}">${sg(m.neg)}</b><span>Faltas</span></div></div>
+    <p style="margin:6px 0 0">Estado: <b>${m.pend?`em curso — ${((m.ok+m.err)/(m.total||1)*100).toFixed(1).replace('.',',')}% contado`:'contagem completa'}</b> · diferença líquida: <b>${sg(m.net)}</b> unidades.</p>`;
+  if(o.div)h+=sec('Divergências de contagem',div.length,vTable(div));
+  if(o.cmp&&hasQty){const dr=cmp.filter(r=>r.st==='diff');
+    h+=sec('Diferenças face à lista fornecida',dr.length,`<table><thead><tr>${photoTh}<th>Código da lista</th><th>Artigo</th><th>Sistema</th><th>Lista</th><th>Dif.</th></tr></thead><tbody>${dr.map(r=>{const v=r.vars[0];
+      return `<tr>${photoTd(v&&v.p)}<td class="cd"><b>${esc(r.raw)}</b><br><small>${esc(r.type)}${r.skus>1?' · '+r.skus+' SKUs':''}</small></td><td>${esc(v.p.name)}<br><small>${esc(v.p.brand)}${r.skus===1?' · '+esc(v.p.color)+' · Tam '+esc(v.size):''}</small></td><td class="n">${r.sys}</td><td class="n">${r.qty}</td><td class="n ${r.diff<0?'neg':'pos'}">${sg(r.diff)}</td></tr>`}).join('')}</tbody></table>`)}
+  if(o.miss&&LIST){const nf0=LIST.tokens.filter(t=>!t.vars.length);
+    h+=sec('Códigos da lista não encontrados no inventário',nf0.length,`<table><thead><tr><th>Código</th><th>Descrição na lista</th><th>Qtd. lista</th></tr></thead><tbody>${nf0.map(t=>`<tr><td class="cd"><b>${esc(t.raw)}</b></td><td>${esc(t.desc||'')}</td><td class="n">${t.qty===null?'':t.qty}</td></tr>`).join('')}</tbody></table>`)}
+  if(o.pend)h+=sec('Por contar',pend.length,vTable(pend));
+  if(o.ok)h+=sec('Confirmados sem diferença',okk.length,vTable(okk));
+  h+=`<h2>Observações</h2><div class="obs">${esc(o.obs)}</div>`;
+  const d=fmtDate(o.date)||'____/____/________';
+  h+=`<div class="sig"><div class="box"><div class="line"></div><div class="role">Auditor</div><small>Nome: ${esc(o.aud)||'______________________________'}</small><small>Data: ${d}</small></div>
+    <div class="box"><div class="line"></div><div class="role">Responsável de loja</div><small>Nome: ${esc(o.res)||'______________________________'}</small><small>Data: ${d}</small></div></div>
+    <div class="foot">Código de controlo ${ctl}: identifica o conteúdo deste relatório (inventário, âmbito e contagens registadas). Se as contagens ou a lista mudarem, o código muda.</div></div>`;
+  return h;
 }
-$('sum').onclick=openSummary;
-$('sdWho').oninput=()=>localStorage.setItem(WHO+INV.id,$('sdWho').value);
-$('sdPrint').onclick=()=>window.print();
-$('sdExp').onclick=()=>$('exp').click();
+let rpTimer=null;
+function renderReportPreview(){clearTimeout(rpTimer);rpTimer=setTimeout(()=>{const o=reportOpts();setMeta({aud:o.aud,res:o.res,obs:o.obs});$('rpPrev').innerHTML=reportHTML(o)},120)}
+function openReport(){
+  const mt=getMeta();$('rpAud').value=mt.aud||'';$('rpRes').value=mt.res||'';$('rpObs').value=mt.obs||'';$('rpDate').value=new Date().toISOString().slice(0,10);
+  const hq=LIST&&LIST.tokens.some(t=>t.qty!==null);$('oCmp').checked=!!hq;$('oCmp').disabled=!hq;$('oMiss').disabled=!LIST;$('oMiss').checked=!!LIST;
+  $('rpPrev').innerHTML=reportHTML(reportOpts());$('rp').showModal();
+}
+$('sum').onclick=openReport;
+for(const id of ['rpAud','rpRes','rpObs','rpDate','oDiv','oCmp','oMiss','oPend','oOk','oPhoto'])$(id).addEventListener(id.startsWith('o')?'change':'input',renderReportPreview);
+$('rpPrintBtn').onclick=async()=>{
+  const box=$('rpPrint');box.innerHTML=reportHTML(reportOpts());
+  const imgs=[...box.querySelectorAll('img')];
+  await Promise.race([Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))),new Promise(r=>setTimeout(r,5000))]);
+  window.print();
+};
+$('rpSave').onclick=()=>{
+  const o=reportOpts(),stamp=new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
+  const html=`<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório de validação de stock · ${esc(INV.label)}</title><style>${REPORT_CSS}body{margin:0;background:#e9ecea}.rp{background:#fff;padding:12mm;margin:8px auto}.np{text-align:center;padding:10px}@media print{body{background:#fff}.np{display:none}.rp{padding:0;margin:0}@page{size:A4;margin:12mm}}</style></head><body><div class="np"><button onclick="print()" style="font:600 15px system-ui;padding:10px 18px">Imprimir / Guardar PDF</button></div>${reportHTML(o)}</body></html>`;
+  download(`Relatorio_validacao_${INV.id}_${stamp}.html`,new Blob([html],{type:'text/html;charset=utf-8'}));toast('Relatório guardado');
+};
+$('rpXls').onclick=()=>$('exp').click();
 $('rst').onclick=()=>{if(!Object.keys(conf).length)return toast('Nada para repor');
   if(confirm('Apagar TODAS as confirmações deste inventário? Exporta primeiro se quiseres guardar.')){conf={};save();render()}};
 
@@ -621,21 +770,46 @@ function previewList(){
   const found=toks.filter(t=>t.vars.length),miss=toks.filter(t=>!t.vars.length);
   const ids=new Set();found.forEach(t=>t.vars.forEach(v=>ids.add(v.id)));
   $('ldInfo').textContent='';
+  const li=parseList.last,d0=el('div','how');d0.textContent='Lido como: '+(li.header?`cabeçalho (${li.header}) · `:'')+li.mode;res.append(d0);
   const d=el('div');d.innerHTML=`<b>${toks.length}</b> códigos distintos · <b style="color:#1f8a4c">${found.length} encontrados</b> (${ids.size} SKUs/tamanhos)`+(miss.length?` · <b style="color:#c0392b">${miss.length} não encontrados</b>`:'');res.append(d);
   if(miss.length){const m=el('div','miss');m.textContent=miss.map(t=>t.raw).join('\n');res.append(m);
     const c=el('button','btn','Copiar não encontrados');c.type='button';c.style.marginTop='6px';c.onclick=async()=>{try{await navigator.clipboard.writeText(miss.map(t=>t.raw).join('\n'));toast('Copiado')}catch{toast('Não foi possível copiar')}};res.append(c)}
   return toks;
 }
-function openList(){$('ldTxt').value=LIST?LIST.text:'';$('ldRep').checked=LIST?LIST.rep:false;previewList();$('ld').showModal()}
+let dlgVer='new';
+function defaultName(){let n=VERS.length+1;while(VERS.some(v=>v.name===`Lista ${n}`))n++;return `Lista ${n}`}
+function fillVerSelect(){
+  const sel=$('ldVer');sel.replaceChildren();
+  for(const v of VERS){const o=el('option',null,v.name+(v.id===ACTIVE?'  ✓ ativa':''));o.value=v.id;sel.append(o)}
+  const n=el('option',null,'➕ Nova versão');n.value='new';sel.append(n);sel.value=dlgVer;
+}
+function fillForm(){
+  if(dlgVer==='new'){$('ldTxt').value='';$('ldName').value=defaultName();$('ldRep').checked=false}
+  else{const v=VERS.find(x=>x.id===dlgVer);$('ldTxt').value=v.text;$('ldName').value=v.name;$('ldRep').checked=!!v.rep}
+  previewList();
+}
+function openList(){dlgVer=ACTIVE||(VERS[0]&&VERS[0].id)||'new';fillVerSelect();fillForm();$('ld').showModal()}
+$('ldVer').onchange=()=>{dlgVer=$('ldVer').value;fillVerSelect();fillForm()};
 $('ldRep').onchange=previewList;
 $('lstBtn').onclick=openList;
 $('ldTxt').oninput=previewList;
-$('ldApply').onclick=()=>{const t=$('ldTxt').value,rp=$('ldRep').checked,toks=parseList(t,rp);if(!toks.some(x=>x.vars.length)){toast('Nenhum código encontrado no inventário');return}
-  setList(toks,t,rp);page=1;view='all';$('ld').close();render();toast(`Lista aplicada: ${scope().length} SKUs`)};
-$('ldClear').onclick=()=>{setList(null);$('ldTxt').value='';previewList();page=1;render();$('ld').close()};
+$('ldApply').onclick=()=>{
+  const t=$('ldTxt').value,rp=$('ldRep').checked,toks=parseList(t,rp);
+  if(!toks.some(x=>x.vars.length)){toast('Nenhum código encontrado no inventário');return}
+  const name=$('ldName').value.trim()||defaultName();
+  let v=dlgVer==='new'?null:VERS.find(x=>x.id===dlgVer);
+  if(!v){v={id:'v'+Date.now().toString(36)};VERS.push(v)}
+  Object.assign(v,{name,text:t,rep:rp});
+  activate(v.id);page=1;view='all';$('ld').close();render();toast(`«${name}» aplicada: ${scope().length} SKUs`)};
+$('ldClear').onclick=()=>{activate(null);page=1;render();$('ld').close()};
+$('ldDel').onclick=()=>{
+  if(dlgVer==='new')return toast('Esta versão ainda não foi guardada');
+  const v=VERS.find(x=>x.id===dlgVer);if(!v||!confirm(`Eliminar a versão «${v.name}»? As contagens já feitas não são apagadas.`))return;
+  VERS=VERS.filter(x=>x.id!==v.id);if(ACTIVE===v.id){activate(null);render()}else saveVers();
+  dlgVer=VERS[0]?VERS[0].id:'new';fillVerSelect();fillForm()};
 $('ldFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;let txt='';
   try{if(/\.xlsx?$/i.test(f.name)){if(!window.XLSX)return toast('Biblioteca Excel indisponível (precisa de internet). Cola os códigos em texto.');
-      const wb=XLSX.read(await f.arrayBuffer());const aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});txt=aoa.map(r=>r.filter(x=>x!=='').join('\t')).join('\n')}
+      const wb=XLSX.read(await f.arrayBuffer());const aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});txt=aoa.map(r=>r.map(x=>String(x??'')).join('\t')).join('\n')}
     else txt=await f.text()}catch{return toast('Não foi possível ler o ficheiro')}
   $('ldTxt').value=txt;previewList();e.target.value=''};
 
@@ -689,8 +863,8 @@ $('cdExp').onclick=()=>{
 
 // ---------- init ----------
 function init(rows){
-  build(rows);buildIndex();load();LIST=null;
-  try{const st=localStorage.getItem('stockconf-list::'+INV.id),rp=!!localStorage.getItem('stockconf-listrep::'+INV.id);if(st){const tk=parseList(st,rp);if(tk.some(t=>t.vars.length))setList(tk,st,rp)}}catch{}
+  build(rows);buildIndex();load();LIST=null;loadVers();
+  try{activate(ACTIVE)}catch{LIST=null}
   for(const f of FACETS)sel[f.k].clear();view='pend';page=1;$('q').value='';
   $('invdate').textContent=INV.label+(INV.date?' · '+INV.date:'');
   buildDropdowns();render();
@@ -700,6 +874,7 @@ $('q').oninput=()=>{page=1;render()};
 $('order').onchange=()=>{page=1;render()};
 $('onlyPhoto').onchange=()=>{page=1;render()};$('onlyMulti').onchange=()=>{page=1;render()};
 $('clear').onclick=()=>{for(const f of FACETS)sel[f.k].clear();$('q').value='';$('onlyPhoto').checked=false;$('onlyMulti').checked=false;page=1;render()};
+(()=>{const st=document.createElement('style');st.textContent=REPORT_CSS;document.head.append(st)})();
 init(window.__ROWS);
 </script>
 </body>
