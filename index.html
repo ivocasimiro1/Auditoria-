@@ -80,6 +80,7 @@
       flex-shrink:0;padding:6px 12px;border-radius:20px;
       border:1px solid var(--border);background:var(--card2);
       color:var(--muted);font-size:11px;cursor:pointer;white-space:nowrap;
+      touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;
     }
     .chip.on{background:var(--green);color:#0f1117;border-color:var(--green);font-weight:600}
 
@@ -242,20 +243,20 @@
 
     <!-- Market selector -->
     <div class="chips" id="mktChips" style="margin-bottom:8px">
-      <span class="chip on" data-m="h2h">⚽ Resultado 1X2</span>
-      <span class="chip" data-m="totals">🎯 Golos Over/Under</span>
+      <span class="chip on" onclick="pickMkt(this,'h2h')">⚽ Resultado 1X2</span>
+      <span class="chip" onclick="pickMkt(this,'totals')">🎯 Golos Over/Under</span>
     </div>
 
     <div class="chips" id="sportChips">
-      <span class="chip on" data-s="soccer_portugal_primeira_liga">🇵🇹 Liga PT</span>
-      <span class="chip" data-s="soccer_spain_la_liga">🇪🇸 La Liga</span>
-      <span class="chip" data-s="soccer_england_premier_league">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier</span>
-      <span class="chip" data-s="soccer_germany_bundesliga">🇩🇪 Bundesliga</span>
-      <span class="chip" data-s="soccer_italy_serie_a">🇮🇹 Serie A</span>
-      <span class="chip" data-s="soccer_france_ligue_one">🇫🇷 Ligue 1</span>
-      <span class="chip" data-s="soccer_uefa_champs_league">⭐ Champions</span>
-      <span class="chip" data-s="soccer_uefa_europa_league">🟠 Europa L.</span>
-      <span class="chip" data-s="ALL">🌍 Todas</span>
+      <span class="chip on" onclick="pickSport(this,'soccer_portugal_primeira_liga')">🇵🇹 Liga PT</span>
+      <span class="chip" onclick="pickSport(this,'soccer_spain_la_liga')">🇪🇸 La Liga</span>
+      <span class="chip" onclick="pickSport(this,'soccer_england_premier_league')">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier</span>
+      <span class="chip" onclick="pickSport(this,'soccer_germany_bundesliga')">🇩🇪 Bundesliga</span>
+      <span class="chip" onclick="pickSport(this,'soccer_italy_serie_a')">🇮🇹 Serie A</span>
+      <span class="chip" onclick="pickSport(this,'soccer_france_ligue_one')">🇫🇷 Ligue 1</span>
+      <span class="chip" onclick="pickSport(this,'soccer_uefa_champs_league')">⭐ Champions</span>
+      <span class="chip" onclick="pickSport(this,'soccer_uefa_europa_league')">🟠 Europa L.</span>
+      <span class="chip" onclick="pickSport(this,'ALL')">🌍 Todas</span>
     </div>
 
     <div class="loading" id="loadDiv" style="display:none">
@@ -377,23 +378,19 @@ function boot(){
   if(hasKey) run();
 }
 
-// ─── Market chips ────────────────────────────────────────────
-document.getElementById('mktChips').addEventListener('click', e=>{
-  const c = e.target.closest('.chip'); if(!c) return;
+// ─── Market / Sport chip handlers ───────────────────────────
+function pickMkt(el, m){
   document.querySelectorAll('#mktChips .chip').forEach(x=>x.classList.remove('on'));
-  c.classList.add('on');
-  cfg.market = c.dataset.m;
+  el.classList.add('on');
+  cfg.market = m;
   run();
-});
-
-// ─── Sport chips ────────────────────────────────────────────
-document.getElementById('sportChips').addEventListener('click', e=>{
-  const c = e.target.closest('.chip'); if(!c) return;
+}
+function pickSport(el, s){
   document.querySelectorAll('#sportChips .chip').forEach(x=>x.classList.remove('on'));
-  c.classList.add('on');
-  cfg.sport = c.dataset.s;
+  el.classList.add('on');
+  cfg.sport = s;
   run();
-});
+}
 
 // ─── Fetch ──────────────────────────────────────────────────
 async function fetchSport(sport){
