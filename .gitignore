@@ -2,3 +2,4 @@ modelo/__pycache__/
 __pycache__/
 dados/cache/
 dados/edgebet.db
+.env
