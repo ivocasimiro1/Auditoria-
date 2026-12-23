@@ -243,6 +243,7 @@
       <div class="stat cg"><div class="lbl">Value Bets</div><div class="val" id="sVal">—</div></div>
       <div class="stat co"><div class="lbl">Eventos</div><div class="val" id="sEvt">—</div></div>
       <div class="stat cm"><div class="lbl">Pedidos</div><div class="val" id="sReq">—</div></div>
+      <div class="stat" style="background:var(--card2)"><div class="lbl">Banca</div><div class="val" id="liveBankroll" style="font-size:13px">€—</div></div>
     </div>
 
     <!-- Market selector -->
@@ -367,7 +368,16 @@ function load(){
   try{ bets = JSON.parse(localStorage.getItem('odbets')||'[]'); }catch(_){}
 }
 function saveCfg(){ localStorage.setItem('odcfg', JSON.stringify(cfg)); }
-function saveBets(){ localStorage.setItem('odbets', JSON.stringify(bets)); }
+function saveBets(){ localStorage.setItem('odbets', JSON.stringify(bets)); updateLiveBankroll(); }
+
+function updateLiveBankroll(){
+  // Adjust bankroll based on closed bets: base bankroll + net profit from resolved bets
+  const resolved = bets.filter(b=>b.result==='win'||b.result==='loss');
+  const netProfit = resolved.reduce((s,b)=>s+(b.profit||0),0);
+  const live = +(cfg.bank + netProfit).toFixed(2);
+  const el = document.getElementById('liveBankroll');
+  if(el) el.textContent = `Banca atual: €${live}`;
+}
 
 // ─── Tabs ───────────────────────────────────────────────────
 function switchTab(id){
@@ -586,6 +596,11 @@ function findValue(ev){
   // Other bookmakers for consensus
   const otherBks = (ev.bookmakers||[]).filter(b=>CONSENSUS_BK_KEYS.includes(b.key));
 
+  // Skip games already started
+  const now = Date.now();
+  const startMs = ev.commence_time ? new Date(ev.commence_time).getTime() : 0;
+  if(startMs && startMs <= now) return [];
+
   const results = [];
   betMkt.outcomes.forEach(o=>{
     const fp = fairProbs[o.name]; if(!fp) return;
@@ -593,7 +608,8 @@ function findValue(ev){
     const ev_ = (fp*o.price-1)*100;
     if(ev_ < cfg.minEv) return;
     const kelly = Math.max(0,(fp*o.price-1)/(o.price-1));
-    const stake = +(kelly/4*cfg.bank).toFixed(2);
+    const rawStake = +(kelly/4*cfg.bank).toFixed(2);
+    const stake = Math.max(0.50, rawStake); // minimum €0.50
     const pinOdds = pinMkt.outcomes.find(x=>x.name===o.name)?.price||0;
 
     // Consensus: count other bookmakers also above fair price
@@ -827,7 +843,7 @@ function showToast(msg){
 }
 
 // ─── Init ───────────────────────────────────────────────────
-load(); boot();
+load(); boot(); updateLiveBankroll();
 </script>
 </body>
 </html>
