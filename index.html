@@ -108,6 +108,9 @@
     .vev .num{font-size:20px;font-weight:700;color:var(--gold)}
     .vcard.high .vev .num{color:var(--green)}
     .vev .conf{font-size:10px;color:var(--muted);margin-top:1px}
+    .conf-alta{color:#22c55e!important;font-weight:600}
+    .conf-média{color:var(--gold)!important;font-weight:600}
+    .conf-baixa{color:var(--muted)}
 
     .vbody{
       background:var(--card2);border-radius:8px;padding:10px 12px;
@@ -408,6 +411,16 @@ const DEMO_DATA = [{
       {name:'Benfica',price:2.40},{name:'Porto',price:3.30},{name:'Draw',price:3.10}
     ]},{key:'totals',outcomes:[
       {name:'Over 2.5',price:1.95},{name:'Under 2.5',price:1.90}
+    ]}]},
+    {key:'williamhill',markets:[{key:'h2h',outcomes:[
+      {name:'Benfica',price:2.35},{name:'Porto',price:3.25},{name:'Draw',price:3.00}
+    ]},{key:'totals',outcomes:[
+      {name:'Over 2.5',price:1.92},{name:'Under 2.5',price:1.88}
+    ]}]},
+    {key:'betsson',markets:[{key:'h2h',outcomes:[
+      {name:'Benfica',price:2.30},{name:'Porto',price:3.40},{name:'Draw',price:3.15}
+    ]},{key:'totals',outcomes:[
+      {name:'Over 2.5',price:1.90},{name:'Under 2.5',price:1.95}
     ]}]}
   ]
 },{
@@ -424,14 +437,50 @@ const DEMO_DATA = [{
       {name:'Man City',price:1.88},{name:'Arsenal',price:4.60},{name:'Draw',price:3.55}
     ]},{key:'totals',outcomes:[
       {name:'Over 2.5',price:1.88},{name:'Under 2.5',price:2.05}
+    ]}]},
+    {key:'williamhill',markets:[{key:'h2h',outcomes:[
+      {name:'Man City',price:1.86},{name:'Arsenal',price:4.50},{name:'Draw',price:3.50}
+    ]},{key:'totals',outcomes:[
+      {name:'Over 2.5',price:1.85},{name:'Under 2.5',price:2.00}
+    ]}]},
+    {key:'unibet_eu',markets:[{key:'h2h',outcomes:[
+      {name:'Man City',price:1.87},{name:'Arsenal',price:4.40},{name:'Draw',price:3.45}
+    ]},{key:'totals',outcomes:[
+      {name:'Over 2.5',price:1.83},{name:'Under 2.5',price:2.10}
     ]}]}
   ]
 }];
 
+// ─── Odds movement tracking ──────────────────────────────────
+const ODDS_KEY = 'pin_odds_hist';
+function savePinOdds(events, mktKey){
+  const hist = JSON.parse(localStorage.getItem(ODDS_KEY)||'{}');
+  const ts = Date.now();
+  events.forEach(ev=>{
+    const pinBk = (ev.bookmakers||[]).find(b=>b.key==='pinnacle');
+    if(!pinBk) return;
+    const mkt = (pinBk.markets||[]).find(m=>m.key===mktKey);
+    if(!mkt) return;
+    mkt.outcomes.forEach(o=>{
+      hist[`${ev.id}_${o.name}`] = {price:o.price, ts};
+    });
+  });
+  localStorage.setItem(ODDS_KEY, JSON.stringify(hist));
+}
+function getOddsMovement(eventId, outcomeName, currentPinOdds){
+  const hist = JSON.parse(localStorage.getItem(ODDS_KEY)||'{}');
+  const prev = hist[`${eventId}_${outcomeName}`];
+  if(!prev || Math.abs(Date.now()-prev.ts) < 60000) return null; // too recent
+  const diff = currentPinOdds - prev.price;
+  if(Math.abs(diff) < 0.03) return 'stable';
+  return diff > 0 ? 'drift' : 'steam'; // drift=prob down, steam=prob up (sharp money)
+}
+
 // ─── Fetch ──────────────────────────────────────────────────
+const CONSENSUS_BOOKS = 'betclic_fr,pinnacle,williamhill,betsson,unibet_eu';
 async function fetchSport(sport){
   if(cfg.key==='DEMO') return DEMO_DATA;
-  const url = `https://api.the-odds-api.com/v4/sports/${sport}/odds/?apiKey=${cfg.key}&regions=eu&markets=${cfg.market}&oddsFormat=decimal&bookmakers=betclic_fr,pinnacle`;
+  const url = `https://api.the-odds-api.com/v4/sports/${sport}/odds/?apiKey=${cfg.key}&regions=eu&markets=${cfg.market}&oddsFormat=decimal&bookmakers=${CONSENSUS_BOOKS}`;
   const r = await fetch(url);
   const rem = r.headers.get('x-requests-remaining');
   if(rem) document.getElementById('sReq').textContent = rem;
@@ -467,6 +516,7 @@ async function run(force=false){
       events = await fetchSport(cfg.sport);
     }
     document.getElementById('sEvt').textContent = events.length;
+    savePinOdds(events, cfg.market);
     const vbs = events.flatMap(ev=>findValue(ev)).sort((a,b)=>b.ev-a.ev);
     document.getElementById('sVal').textContent = vbs.length;
     renderValue(vbs);
@@ -480,12 +530,13 @@ async function run(force=false){
 }
 
 // ─── Value bet detection (Pinnacle as reference) ─────────────
+const CONSENSUS_BK_KEYS = ['williamhill','betsson','unibet_eu','unibet_fr'];
 function findValue(ev){
   const pinBk = (ev.bookmakers||[]).find(b=>b.key==='pinnacle');
   const betBk  = (ev.bookmakers||[]).find(b=>b.key==='betclic_fr'||b.key==='betclic');
   if(!pinBk || !betBk) return [];
 
-  const mktKey = cfg.market; // 'h2h' or 'totals'
+  const mktKey = cfg.market;
   const pinMkt = (pinBk.markets||[]).find(m=>m.key===mktKey);
   const betMkt = (betBk.markets||[]).find(m=>m.key===mktKey);
   if(!pinMkt || !betMkt) return [];
@@ -495,6 +546,9 @@ function findValue(ev){
   const fairProbs = {};
   pinMkt.outcomes.forEach(o=>{ fairProbs[o.name] = (1/o.price)/rawSum; });
 
+  // Other bookmakers for consensus
+  const otherBks = (ev.bookmakers||[]).filter(b=>CONSENSUS_BK_KEYS.includes(b.key));
+
   const results = [];
   betMkt.outcomes.forEach(o=>{
     const fp = fairProbs[o.name]; if(!fp) return;
@@ -503,11 +557,30 @@ function findValue(ev){
     if(ev_ < cfg.minEv) return;
     const kelly = Math.max(0,(fp*o.price-1)/(o.price-1));
     const stake = +(kelly/4*cfg.bank).toFixed(2);
-    let conf = 'Baixa';
-    if(ev_>=8) conf='Alta'; else if(ev_>=4) conf='Média';
     const pinOdds = pinMkt.outcomes.find(x=>x.name===o.name)?.price||0;
-    // Label: for totals, outcome.name is "Over 2.5" / "Under 2.5"
-    results.push({event:ev, outcome:o.name, odds:o.price, fp, ev:ev_, stake, conf, pinOdds, mktKey});
+
+    // Consensus: count other bookmakers also above fair price
+    let agreements = 0;
+    otherBks.forEach(bk=>{
+      const mkt = (bk.markets||[]).find(m=>m.key===mktKey);
+      const out = (mkt?.outcomes||[]).find(x=>x.name===o.name);
+      if(out && (fp*out.price-1)*100 > 0) agreements++;
+    });
+
+    // Odds movement signal
+    const movement = getOddsMovement(ev.id, o.name, pinOdds);
+
+    // Confidence score
+    let conf, confScore = 0;
+    confScore += Math.min(ev_/2, 5);         // EV contributes up to 5 pts
+    confScore += agreements * 1.5;           // each agreeing bk adds 1.5 pts
+    if(movement==='steam') confScore += 2;   // sharp money agrees: +2
+    if(movement==='drift') confScore -= 2;   // market drifting: -2
+    if(confScore >= 7) conf='Alta';
+    else if(confScore >= 4) conf='Média';
+    else conf='Baixa';
+
+    results.push({event:ev, outcome:o.name, odds:o.price, fp, ev:ev_, stake, conf, confScore, pinOdds, mktKey, agreements, movement});
   });
   return results;
 }
@@ -524,16 +597,19 @@ function renderValue(vbs){
   el.innerHTML = vbs.map((v,i)=>{
     const id = `${v.event.id}_${v.outcome}`.replace(/[^a-z0-9]/gi,'_');
     const done = bets.find(b=>b.id===id&&b.result);
+    const mvIcon = v.movement==='steam'?' 🔥' : v.movement==='drift'?' ⚠️' : '';
+    const mvTip = v.movement==='steam'?' (dinheiro inteligente a entrar)' : v.movement==='drift'?' (odds a cair na Pinnacle)' : '';
+    const agreeText = v.agreements>0 ? `· ${v.agreements} bk${v.agreements>1?'s':''} concordam` : '';
     return `
-    <div class="vcard ${v.ev>=8?'high':''}">
+    <div class="vcard ${v.conf==='Alta'?'high':''}">
       <div class="vtop">
         <div class="vmatch">
           <h3>${v.event.home_team} vs ${v.event.away_team}</h3>
           <div class="meta">📅 ${fdate(v.event.commence_time)} · ${v.event.sport_title}</div>
         </div>
         <div class="vev">
-          <div class="num">EV +${v.ev.toFixed(1)}%</div>
-          <div class="conf">Confiança ${v.conf}</div>
+          <div class="num">EV +${v.ev.toFixed(1)}%${mvIcon}</div>
+          <div class="conf conf-${v.conf.toLowerCase()}">Confiança ${v.conf}${agreeText}</div>
         </div>
       </div>
       <div class="vbody">
@@ -541,7 +617,7 @@ function renderValue(vbs){
           <div class="outcome">${v.outcome}</div>
           <div class="detail">
             Prob. justa: <strong>${(v.fp*100).toFixed(1)}%</strong><br>
-            Pinnacle: @${v.pinOdds} · Betclic: @${v.odds}
+            Pinnacle: @${v.pinOdds} · Betclic: @${v.odds}${mvTip}
           </div>
         </div>
         <div class="right">
