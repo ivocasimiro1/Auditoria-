@@ -289,8 +289,41 @@
     <canvas id="chartCanvas"></canvas>
   </div>
 
+  <button class="vbtn" style="width:100%;margin-bottom:12px" onclick="openManualBet()">+ Registar aposta manualmente</button>
   <div id="hList">
-    <div class="empty"><div class="ico">📋</div><p>Sem apostas registadas</p><p style="font-size:11px;margin-top:4px">Clica "Apostei" numa dica para registar</p></div>
+    <div class="empty"><div class="ico">📋</div><p>Sem apostas registadas</p><p style="font-size:11px;margin-top:4px">Usa o botão acima ou "Apostei" na análise</p></div>
+  </div>
+</div>
+
+<!-- Manual bet modal -->
+<div class="overlay" id="manualBetModal" style="display:none" onclick="if(event.target===this)closeManualBet()">
+  <div class="modal">
+    <div class="modal-drag"></div>
+    <h2>+ Registar Aposta</h2>
+    <div class="fg">
+      <label>Jogo (ex: Benfica vs Porto)</label>
+      <input type="text" id="mbEvent" placeholder="Casa vs Fora" autocomplete="off"/>
+    </div>
+    <div class="fg">
+      <label>Seleção apostada</label>
+      <input type="text" id="mbOutcome" placeholder="ex: Benfica, Over 2.5…" autocomplete="off"/>
+    </div>
+    <div class="fg">
+      <label>Odds</label>
+      <input type="number" id="mbOdds" step="0.01" min="1.01" placeholder="ex: 2.40"/>
+    </div>
+    <div class="fg">
+      <label>Valor apostado (€)</label>
+      <input type="number" id="mbStake" step="0.50" min="0.50" placeholder="ex: 1.50"/>
+    </div>
+    <div class="fg">
+      <label>EV estimado (% da notificação)</label>
+      <input type="number" id="mbEv" step="0.1" min="0" placeholder="ex: 4.2" value="0"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="confirmManualBet()">✅ Registar</button>
+      <button class="btn-cancel" onclick="closeManualBet()">Cancelar</button>
+    </div>
   </div>
 </div>
 
@@ -718,6 +751,28 @@ function confirmBet(){
 }
 
 // ─── History ────────────────────────────────────────────────
+function openManualBet(){
+  document.getElementById('mbEvent').value='';
+  document.getElementById('mbOutcome').value='';
+  document.getElementById('mbOdds').value='';
+  document.getElementById('mbStake').value='';
+  document.getElementById('mbEv').value='0';
+  document.getElementById('manualBetModal').style.display='flex';
+}
+function closeManualBet(){ document.getElementById('manualBetModal').style.display='none'; }
+function confirmManualBet(){
+  const event = document.getElementById('mbEvent').value.trim();
+  const outcome = document.getElementById('mbOutcome').value.trim();
+  const odds = +document.getElementById('mbOdds').value;
+  const stake = +document.getElementById('mbStake').value;
+  const ev = +document.getElementById('mbEv').value||0;
+  if(!event||!outcome||!odds||!stake){ showToast('Preenche todos os campos'); return; }
+  const id = `manual_${Date.now()}`;
+  bets.unshift({id, event, outcome, odds, stake, ev,
+    date: new Date().toISOString(), result:null, profit:null});
+  saveBets(); renderHistory(); closeManualBet();
+  showToast('✅ Aposta registada!');
+}
 function deleteBet(id){
   bets = bets.filter(b=>b.id!==id);
   saveBets(); renderHistory();
