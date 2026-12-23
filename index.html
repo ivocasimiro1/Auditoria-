@@ -317,6 +317,21 @@
       <input type="number" id="mbStake" step="0.50" min="0.50" placeholder="ex: 1.50"/>
     </div>
     <input type="hidden" id="mbFp" value="0"/>
+    <input type="hidden" id="mbLeague" value=""/>
+    <div class="fg">
+      <label>Liga (para resultado automático)</label>
+      <select id="mbLeagueSel" style="background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px;width:100%">
+        <option value="">— Selecionar —</option>
+        <option value="soccer_portugal_primeira_liga">🇵🇹 Primeira Liga</option>
+        <option value="soccer_spain_la_liga">🇪🇸 La Liga</option>
+        <option value="soccer_epl">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League</option>
+        <option value="soccer_germany_bundesliga">🇩🇪 Bundesliga</option>
+        <option value="soccer_italy_serie_a">🇮🇹 Serie A</option>
+        <option value="soccer_france_ligue_one">🇫🇷 Ligue 1</option>
+        <option value="soccer_uefa_champs_league">🏆 Champions League</option>
+        <option value="soccer_uefa_europa_league">🏆 Europa League</option>
+      </select>
+    </div>
     <div class="fg">
       <label>EV estimado (%)</label>
       <input type="number" id="mbEv" step="0.1" min="0" placeholder="ex: 4.2" value="0" readonly style="opacity:0.7"/>
@@ -417,7 +432,7 @@ function updateLiveBankroll(){
 function switchTab(id){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.tab===id));
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on', p.id==='tab-'+id));
-  if(id==='historico') renderHistory();
+  if(id==='historico'){ renderHistory(); autoCheckResults(); }
 }
 
 // ─── Settings ───────────────────────────────────────────────
@@ -767,6 +782,8 @@ function openManualBet(){
   document.getElementById('mbStake').value='';
   document.getElementById('mbEv').value='0';
   document.getElementById('mbFp').value='0';
+  document.getElementById('mbLeague').value='';
+  document.getElementById('mbLeagueSel').value='';
   document.getElementById('manualBetModal').style.display='flex';
 }
 function closeManualBet(){ document.getElementById('manualBetModal').style.display='none'; }
@@ -776,12 +793,71 @@ function confirmManualBet(){
   const odds = +document.getElementById('mbOdds').value;
   const stake = +document.getElementById('mbStake').value;
   const ev = +document.getElementById('mbEv').value||0;
+  const league = document.getElementById('mbLeague').value || document.getElementById('mbLeagueSel').value;
   if(!event||!outcome||!odds||!stake){ showToast('Preenche todos os campos'); return; }
   const id = `manual_${Date.now()}`;
-  bets.unshift({id, event, outcome, odds, stake, ev,
+  bets.unshift({id, event, outcome, odds, stake, ev, league,
     date: new Date().toISOString(), result:null, profit:null});
   saveBets(); renderHistory(); closeManualBet();
   showToast('✅ Aposta registada!');
+}
+
+// ─── Auto-check results ─────────────────────────────────────
+const SCORES_CACHE_KEY = 'scores_cache';
+async function autoCheckResults(){
+  if(!cfg.key || cfg.key==='DEMO') return;
+  const pending = bets.filter(b=>!b.result && b.league);
+  if(!pending.length) return;
+  const leagues = [...new Set(pending.map(b=>b.league))];
+  const cacheRaw = localStorage.getItem(SCORES_CACHE_KEY);
+  let cache = cacheRaw ? JSON.parse(cacheRaw) : {};
+  const now = Date.now();
+  let changed = false;
+  for(const league of leagues){
+    if(cache[league] && now - cache[league].ts < 3600000) continue; // 1h cache
+    try{
+      const r = await fetch(`https://api.the-odds-api.com/v4/sports/${league}/scores/?apiKey=${cfg.key}&daysFrom=3`);
+      if(!r.ok) continue;
+      const scores = await r.json();
+      cache[league] = {ts: now, data: scores};
+    }catch(e){ continue; }
+  }
+  localStorage.setItem(SCORES_CACHE_KEY, JSON.stringify(cache));
+  for(const bet of pending){
+    const scores = cache[bet.league]?.data || [];
+    const completed = scores.filter(s=>s.completed);
+    for(const s of completed){
+      const names = [s.home_team, s.away_team];
+      const eventLower = bet.event.toLowerCase();
+      if(!names.every(n=>eventLower.includes(n.toLowerCase()))) continue;
+      // found the game — determine result
+      const sc = s.scores;
+      if(!sc || sc.length < 2) continue;
+      const homeScore = +sc.find(x=>x.name===s.home_team)?.score;
+      const awayScore = +sc.find(x=>x.name===s.away_team)?.score;
+      const outLower = bet.outcome.toLowerCase();
+      let win = null;
+      if(outLower.includes('over')){
+        const line = parseFloat(outLower.replace('over',''));
+        win = (homeScore+awayScore) > line;
+      } else if(outLower.includes('under')){
+        const line = parseFloat(outLower.replace('under',''));
+        win = (homeScore+awayScore) < line;
+      } else if(outLower===s.home_team.toLowerCase() || outLower==='1'){
+        win = homeScore > awayScore;
+      } else if(outLower===s.away_team.toLowerCase() || outLower==='2'){
+        win = awayScore > homeScore;
+      } else if(outLower==='x'||outLower==='draw'||outLower==='empate'){
+        win = homeScore===awayScore;
+      }
+      if(win===null) continue;
+      bet.result = win ? 'win' : 'loss';
+      bet.profit = win ? +(bet.stake*(bet.odds-1)).toFixed(2) : -bet.stake;
+      changed = true;
+      break;
+    }
+  }
+  if(changed){ saveBets(); renderHistory(); showToast('🏁 Resultados atualizados automaticamente!'); }
 }
 function deleteBet(id){
   bets = bets.filter(b=>b.id!==id);
@@ -921,6 +997,7 @@ load(); boot(); updateLiveBankroll();
       document.getElementById('mbOdds').value   = p.get('odds')||'';
       document.getElementById('mbStake').value  = p.get('stake')||'';
       document.getElementById('mbFp').value      = p.get('fp')||'0';
+      document.getElementById('mbLeague').value  = p.get('league')||'';
       document.getElementById('mbEv').value      = p.get('ev')||'0';
       document.getElementById('manualBetModal').style.display='flex';
     }, 300);
