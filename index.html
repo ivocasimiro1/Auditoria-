@@ -387,13 +387,13 @@ function pickMkt(el, m){
   document.querySelectorAll('#mktChips .chip').forEach(x=>x.classList.remove('on'));
   el.classList.add('on');
   cfg.market = m;
-  run(true);
+  if(cachedEvents.length) analyzeAndRender(); else run();
 }
 function pickSport(el, s){
   document.querySelectorAll('#sportChips .chip').forEach(x=>x.classList.remove('on'));
   el.classList.add('on');
   cfg.sport = s;
-  run(true);
+  if(cachedEvents.length) analyzeAndRender(); else run();
 }
 
 // ─── Demo data for testing ───────────────────────────────────
@@ -478,9 +478,12 @@ function getOddsMovement(eventId, outcomeName, currentPinOdds){
 
 // ─── Fetch ──────────────────────────────────────────────────
 const CONSENSUS_BOOKS = 'betclic_fr,pinnacle,williamhill,betsson,unibet_eu';
+let cachedEvents = []; // events cached in memory — both markets fetched together
+
 async function fetchSport(sport){
   if(cfg.key==='DEMO') return DEMO_DATA;
-  const url = `https://api.the-odds-api.com/v4/sports/${sport}/odds/?apiKey=${cfg.key}&regions=eu&markets=${cfg.market}&oddsFormat=decimal&bookmakers=${CONSENSUS_BOOKS}`;
+  // Always fetch both markets at once to avoid extra API calls on market switch
+  const url = `https://api.the-odds-api.com/v4/sports/${sport}/odds/?apiKey=${cfg.key}&regions=eu&markets=h2h,totals&oddsFormat=decimal&bookmakers=${CONSENSUS_BOOKS}`;
   const r = await fetch(url);
   const rem = r.headers.get('x-requests-remaining');
   if(rem) document.getElementById('sReq').textContent = rem;
@@ -493,12 +496,24 @@ async function fetchSport(sport){
   return r.json();
 }
 
+function analyzeAndRender(){
+  const events = cfg.sport==='ALL' ? cachedEvents
+    : cachedEvents.filter(e=>e._sport===cfg.sport);
+  document.getElementById('sEvt').textContent = events.length;
+  const vbs = events.flatMap(ev=>findValue(ev)).sort((a,b)=>b.ev-a.ev);
+  document.getElementById('sVal').textContent = vbs.length;
+  renderValue(vbs);
+}
+
 async function run(force=false){
   if(!cfg.key) return;
-  // 5-minute cache to avoid wasting API credits
   const now = Date.now();
-  if(!force && now - lastFetch < 5*60*1000){
-    toast('Atualizado há menos de 5 min — a poupar créditos ⚡'); return;
+  const cacheValid = !force && now - lastFetch < 5*60*1000 && cachedEvents.length > 0;
+  if(cacheValid){
+    // Re-analyze cached data — no API call needed
+    analyzeAndRender();
+    toast('A poupar créditos — dados de há menos de 5 min ⚡');
+    return;
   }
   lastFetch = now;
   clearTimeout(timer);
@@ -510,17 +525,18 @@ async function run(force=false){
   try{
     let events = [];
     if(cfg.sport==='ALL'){
-      const all = await Promise.all(ALL_SPORTS.map(s=>fetchSport(s).catch(()=>[])));
-      events = all.flat();
+      const sports = ALL_SPORTS;
+      const all = await Promise.all(sports.map(s=>fetchSport(s).catch(()=>[])));
+      events = all.flatMap((evs, i)=>evs.map(e=>({...e, _sport:sports[i]})));
     } else {
-      events = await fetchSport(cfg.sport);
+      const evs = await fetchSport(cfg.sport);
+      events = evs.map(e=>({...e, _sport:cfg.sport}));
     }
-    document.getElementById('sEvt').textContent = events.length;
-    savePinOdds(events, cfg.market);
-    const vbs = events.flatMap(ev=>findValue(ev)).sort((a,b)=>b.ev-a.ev);
-    document.getElementById('sVal').textContent = vbs.length;
-    renderValue(vbs);
-    timer = setTimeout(run, 5*60*1000);
+    cachedEvents = events;
+    savePinOdds(events, 'h2h');
+    savePinOdds(events, 'totals');
+    analyzeAndRender();
+    timer = setTimeout(()=>run(true), 5*60*1000);
   } catch(e){
     document.getElementById('vList').innerHTML=`<div class="empty"><div class="ico">⚠️</div><p>${e.message}</p></div>`;
   } finally {
