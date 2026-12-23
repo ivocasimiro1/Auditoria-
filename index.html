@@ -294,6 +294,26 @@
 </div>
 
 <!-- ── Settings Modal ── -->
+<div class="overlay" id="betModal" style="display:none" onclick="if(event.target===this)closeBetModal()">
+  <div class="modal">
+    <div class="modal-drag"></div>
+    <h2>+ Registar Aposta</h2>
+    <div id="betModalInfo" style="font-size:13px;color:var(--muted);margin-bottom:12px"></div>
+    <div class="fg">
+      <label>Odds reais na Betclic</label>
+      <input type="number" id="betOdds" step="0.01" min="1.01"/>
+    </div>
+    <div class="fg">
+      <label>Valor apostado (€)</label>
+      <input type="number" id="betStake" step="0.50" min="0.10"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="confirmBet()">✅ Confirmar</button>
+      <button class="btn-cancel" onclick="closeBetModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="settingsModal" style="display:none" onclick="if(event.target===this)closeSettings()">
   <div class="modal">
     <div class="modal-drag"></div>
@@ -650,20 +670,34 @@ function renderValue(vbs){
 }
 
 // ─── Bet registration ────────────────────────────────────────
+let _pendingBet = null;
 function regBet(id, event, outcome, odds, stake, ev){
   if(bets.find(b=>b.id===id)){
     showToast('Já registado! Vai ao Histórico para marcar o resultado.');
     switchTab('historico'); return;
   }
-  bets.unshift({id, event, outcome, odds, stake, ev:+ev,
+  _pendingBet = {id, event, outcome, odds:+odds, stake:+stake, ev:+ev};
+  document.getElementById('betModalInfo').textContent = `${event} — ${outcome}`;
+  document.getElementById('betOdds').value = odds;
+  document.getElementById('betStake').value = stake;
+  document.getElementById('betModal').style.display='flex';
+}
+function closeBetModal(){ document.getElementById('betModal').style.display='none'; _pendingBet=null; }
+function confirmBet(){
+  if(!_pendingBet) return;
+  const realOdds = +document.getElementById('betOdds').value;
+  const realStake = +document.getElementById('betStake').value;
+  if(!realOdds||!realStake){ showToast('Preenche as odds e o valor'); return; }
+  const b = _pendingBet;
+  bets.unshift({id:b.id, event:b.event, outcome:b.outcome, odds:realOdds, stake:realStake, ev:b.ev,
     date: new Date().toISOString(), result:null, profit:null});
   saveBets();
-  // Update button
   document.querySelectorAll('.vbtn').forEach(btn=>{
-    if(btn.getAttribute('onclick')?.includes(id)){
+    if(btn.getAttribute('onclick')?.includes(b.id)){
       btn.className='vbtn done'; btn.textContent='✅ Registado';
     }
   });
+  closeBetModal();
   showToast('✅ Aposta registada!');
 }
 
