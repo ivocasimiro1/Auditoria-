@@ -384,13 +384,13 @@ function pickMkt(el, m){
   document.querySelectorAll('#mktChips .chip').forEach(x=>x.classList.remove('on'));
   el.classList.add('on');
   cfg.market = m;
-  run();
+  run(true);
 }
 function pickSport(el, s){
   document.querySelectorAll('#sportChips .chip').forEach(x=>x.classList.remove('on'));
   el.classList.add('on');
   cfg.sport = s;
-  run();
+  run(true);
 }
 
 // ─── Demo data for testing ───────────────────────────────────
