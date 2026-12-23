@@ -215,7 +215,7 @@
   </div>
   <div style="display:flex;gap:6px">
     <button class="hbtn" onclick="openSettings()">⚙️</button>
-    <button class="hbtn primary" id="btnRun" onclick="run()">Analisar</button>
+    <button class="hbtn primary" id="btnRun" onclick="run(true)">Analisar</button>
   </div>
 </header>
 
@@ -248,7 +248,7 @@
     </div>
 
     <div class="chips" id="sportChips">
-      <span class="chip on" onclick="pickSport(this,'soccer_portugal_primeira_liga')">🇵🇹 Liga PT</span>
+      <span class="chip" onclick="pickSport(this,'soccer_portugal_primeira_liga')">🇵🇹 Liga PT</span>
       <span class="chip" onclick="pickSport(this,'soccer_spain_la_liga')">🇪🇸 La Liga</span>
       <span class="chip" onclick="pickSport(this,'soccer_england_premier_league')">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier</span>
       <span class="chip" onclick="pickSport(this,'soccer_germany_bundesliga')">🇩🇪 Bundesliga</span>
@@ -256,7 +256,7 @@
       <span class="chip" onclick="pickSport(this,'soccer_france_ligue_one')">🇫🇷 Ligue 1</span>
       <span class="chip" onclick="pickSport(this,'soccer_uefa_champs_league')">⭐ Champions</span>
       <span class="chip" onclick="pickSport(this,'soccer_uefa_europa_league')">🟠 Europa L.</span>
-      <span class="chip" onclick="pickSport(this,'ALL')">🌍 Todas</span>
+      <span class="chip on" onclick="pickSport(this,'ALL')">🌍 Todas</span>
     </div>
 
     <div class="loading" id="loadDiv" style="display:none">
@@ -325,7 +325,8 @@
 
 <script>
 // ─── State ──────────────────────────────────────────────────
-let cfg = {key:'',bank:100,minEv:2,minOd:1.4,maxOd:5.0,sport:'soccer_portugal_primeira_liga',market:'h2h'};
+let cfg = {key:'',bank:100,minEv:1,minOd:1.4,maxOd:5.0,sport:'ALL',market:'h2h'};
+let lastFetch = 0; // timestamp of last API call
 let bets = []; // bet history
 let timer = null;
 
@@ -407,8 +408,14 @@ async function fetchSport(sport){
   return r.json();
 }
 
-async function run(){
+async function run(force=false){
   if(!cfg.key) return;
+  // 5-minute cache to avoid wasting API credits
+  const now = Date.now();
+  if(!force && now - lastFetch < 5*60*1000){
+    toast('Atualizado há menos de 5 min — a poupar créditos ⚡'); return;
+  }
+  lastFetch = now;
   clearTimeout(timer);
   const btn = document.getElementById('btnRun');
   btn.textContent='…'; btn.disabled=true;
