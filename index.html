@@ -899,6 +899,22 @@ function showToast(msg){
 
 // ─── Init ───────────────────────────────────────────────────
 load(); boot(); updateLiveBankroll();
+
+// Pre-fill manual bet from URL params (deep link from agent notification)
+(function(){
+  const p = new URLSearchParams(location.search);
+  if(p.get('event')){
+    setTimeout(()=>{
+      switchTab('historico');
+      document.getElementById('mbEvent').value  = p.get('event')||'';
+      document.getElementById('mbOutcome').value = p.get('outcome')||'';
+      document.getElementById('mbOdds').value   = p.get('odds')||'';
+      document.getElementById('mbStake').value  = p.get('stake')||'';
+      document.getElementById('mbEv').value     = p.get('ev')||'0';
+      document.getElementById('manualBetModal').style.display='flex';
+    }, 300);
+  }
+})();
 </script>
 </body>
 </html>
