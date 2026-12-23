@@ -668,6 +668,10 @@ function regBet(id, event, outcome, odds, stake, ev){
 }
 
 // ─── History ────────────────────────────────────────────────
+function deleteBet(id){
+  bets = bets.filter(b=>b.id!==id);
+  saveBets(); renderHistory();
+}
 function setResult(id, result){
   const bet = bets.find(b=>b.id===id); if(!bet) return;
   bet.result = result;
@@ -718,6 +722,7 @@ function renderHistory(){
         <button class="rbtn loss ${r==='loss'?'on':''}" onclick="setResult('${b.id}','loss')">❌ Perdeu</button>
         <button class="rbtn pending ${r==='pending'?'on':''}" onclick="setResult('${b.id}','pending')">⏳</button>
         ${pStr?`<div class="bprofit" style="color:${pColor}">${pStr}</div>`:''}
+        <button class="rbtn" style="margin-left:auto;opacity:0.5;font-size:14px" onclick="deleteBet('${b.id}')">🗑️</button>
       </div>
     </div>`;
   }).join('');
