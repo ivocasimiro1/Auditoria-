@@ -331,7 +331,7 @@ let bets = []; // bet history
 let timer = null;
 
 const ALL_SPORTS = [
-  'soccer_portugal_primeira_liga','soccer_spain_la_liga',
+  'soccer_portugal_primeira_liga','soccer_spain_la_liga','soccer_epl',
   'soccer_england_premier_league','soccer_germany_bundesliga',
   'soccer_italy_serie_a','soccer_france_ligue_one',
   'soccer_uefa_champs_league','soccer_uefa_europa_league',
@@ -427,7 +427,7 @@ const DEMO_DATA = [{
 // ─── Fetch ──────────────────────────────────────────────────
 async function fetchSport(sport){
   if(cfg.key==='DEMO') return DEMO_DATA;
-  const url = `https://api.the-odds-api.com/v4/sports/${sport}/odds/?apiKey=${cfg.key}&regions=eu&markets=${cfg.market}&oddsFormat=decimal&bookmakers=betclic,pinnacle`;
+  const url = `https://api.the-odds-api.com/v4/sports/${sport}/odds/?apiKey=${cfg.key}&regions=eu&markets=${cfg.market}&oddsFormat=decimal&bookmakers=betclic_fr,pinnacle`;
   const r = await fetch(url);
   const rem = r.headers.get('x-requests-remaining');
   if(rem) document.getElementById('sReq').textContent = rem;
@@ -478,7 +478,7 @@ async function run(force=false){
 // ─── Value bet detection (Pinnacle as reference) ─────────────
 function findValue(ev){
   const pinBk = (ev.bookmakers||[]).find(b=>b.key==='pinnacle');
-  const betBk  = (ev.bookmakers||[]).find(b=>b.key==='betclic');
+  const betBk  = (ev.bookmakers||[]).find(b=>b.key==='betclic_fr'||b.key==='betclic');
   if(!pinBk || !betBk) return [];
 
   const mktKey = cfg.market; // 'h2h' or 'totals'
