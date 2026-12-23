@@ -393,8 +393,40 @@ function pickSport(el, s){
   run();
 }
 
+// ─── Demo data for testing ───────────────────────────────────
+const DEMO_DATA = [{
+  id:'demo1', home_team:'Benfica', away_team:'Porto',
+  commence_time: new Date(Date.now()+3600000).toISOString(),
+  sport_title:'Liga PT',
+  bookmakers:[
+    {key:'pinnacle',markets:[{key:'h2h',outcomes:[
+      {name:'Benfica',price:2.10},{name:'Porto',price:3.50},{name:'Draw',price:3.20}
+    ]}]},
+    {key:'betclic',markets:[{key:'h2h',outcomes:[
+      {name:'Benfica',price:2.25},{name:'Porto',price:3.45},{name:'Draw',price:3.15}
+    ]}]}
+  ]
+},{
+  id:'demo2', home_team:'Man City', away_team:'Arsenal',
+  commence_time: new Date(Date.now()+7200000).toISOString(),
+  sport_title:'Premier League',
+  bookmakers:[
+    {key:'pinnacle',markets:[{key:'h2h',outcomes:[
+      {name:'Man City',price:1.85},{name:'Arsenal',price:4.20},{name:'Draw',price:3.60}
+    ]},{key:'totals',outcomes:[
+      {name:'Over 2.5',price:1.72},{name:'Under 2.5',price:2.18}
+    ]}]},
+    {key:'betclic',markets:[{key:'h2h',outcomes:[
+      {name:'Man City',price:1.88},{name:'Arsenal',price:4.30},{name:'Draw',price:3.55}
+    ]},{key:'totals',outcomes:[
+      {name:'Over 2.5',price:1.80},{name:'Under 2.5',price:2.10}
+    ]}]}
+  ]
+}];
+
 // ─── Fetch ──────────────────────────────────────────────────
 async function fetchSport(sport){
+  if(cfg.key==='DEMO') return DEMO_DATA;
   const url = `https://api.the-odds-api.com/v4/sports/${sport}/odds/?apiKey=${cfg.key}&regions=eu&markets=${cfg.market}&oddsFormat=decimal&bookmakers=betclic,pinnacle`;
   const r = await fetch(url);
   const rem = r.headers.get('x-requests-remaining');
